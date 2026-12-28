@@ -1,15 +1,15 @@
-# VENDORED.md - 共享 UI kit vendor 记录
+# VENDORED.md - build-gui 自有 UI 基础资产说明
 
-- 来源仓库：`E:\Botyard-hand\botyard-ui-common\`（Botyard UI Common 共享静态 UI 包）
-- 来源版本：**0.1.0**（`VERSION`）；来源 git commit：`11f6e0d`
-- 来源状态说明：共享 kit 已归档（commit 11f6e0d「归档：停止共享 UI kit 维护，保留 0.1.0 基线（按老板澄清取消跨工具统一）」），未发布 0.1.1 / 0.2.0，也没有 `ui-contract.schema.json` 与 `check_ui.py --root/--contract`；本副本按 0.1.0 基线原样 vendor（后续如需升级由组长统一处理）。
-- Vendor 目录：`webui/vendor/botyard-ui/`（只读；不得就地修改，改动须回共享包评审后整体重新 vendor）
-- 拷贝时间：2026-12-28 11:44:18
-- 拷贝方式：整体拷贝共享包目录，排除 `.git/`、`backups/`、`__pycache__/`、`*.pyc`
-- 文件数：50 个（不含本 VENDORED.md）；清单与 SHA256 见下表（SHA256 针对 vendor 后文件，也为本副本的锁定值）
-- 本地改动：无。build-gui 自己的页面/样式/JS/文案/配置在 `webui/` 下（vendor 之外），不修改本目录任何文件。
-- 附注：按 `ARCHIVED.md`，build-gui 已把所需静态资产 vendor 到本目录（自包含，不再引用共享目录）；本副本与共享包 0.1.0 基线一致（未修改任何源文件，仅新增本 VENDORED.md）。
-- 附注：build-gui 另外准备了 `webui/ui-contract.json`（锁定关键 data-ui/id/action/场景/文件），当前 0.1.0 kit 的 check_ui 不支持 `--contract`，该契约待共享 kit 升级（或工具支持 `--contract`）后由 `tools/check_ui.py` 自动启用。
+- 定位：`webui/vendor/botyard-ui/` 是 **build-gui 自有 UI 基础资产**（随 build-gui 仓库自包含），由前期 UI 基线 0.1.0（原 Botyard UI Common 基线，commit `69853f2`）的静态资产并入本仓库形成。
+- 调整依据：老板/PM 已取消跨工具共享方案（build-gui 与 EtherCAT Master 不再统一、不共用任何资产；原共享目录仅作历史归档留档）。因此本目录：
+  - 不再与 EtherCAT Master 共享，无跨工具对齐 / lock 要求；
+  - 不读取、不依赖任何仓库外部目录，build-gui 的运行、检查、快照与打包只使用本仓库内文件；
+  - 后续由 build-gui 自己维护（如需调整，按 `webui/README-UI.md` 的流程修改并同步更新本文件的 SHA256 清单）。
+- 并入基线：版本 **0.1.0**（`VERSION`）；来源基线 commit `69853f2`；不含取消前未落地的 0.2.0 草稿内容（未包含 canvas-panel / colorbar / diagnostic-table / virtual-table / tooltip / busy / tokens.json / ui-contract 等）。
+- 并入日期：2026-12-28 11:47:16
+- 文件数：49 个基线文件（不含本 VENDORED.md）；逐文件 SHA256 见下表（为本仓库当前的锁定值，已核对与 0.1.0 基线内容一致）
+- 本地改动：无（除本 VENDORED.md 外，基线文件与 0.1.0 仓库内容一致）。
+- 说明：基线内的 `docs/BOTYARD-WEB-UI-SPEC.md`、`components/README.md` 等保留了原 0.1.0 文档措辞（含历史“共享包”字样），仅作设计约定参考；build-gui 实际按本文件与 `webui/README-UI.md` 的自包含约定使用与维护。
 
 ## 文件清单（路径 / 字节数 / SHA256）
 
@@ -17,7 +17,6 @@
 |---|---|---|
 | `.gitattributes` | 298 | `535105b96745037cdf564d1c53666361143f4474f17d00fb2ba109a7fab96b10` |
 | `.gitignore` | 296 | `aaaee8dfb135d3906ffedb3cd0dd69c8feff0b225b3db5f62ed2a64860e0bad3` |
-| `ARCHIVED.md` | 541 | `39a2254b66efa932a0943f66a3d171c1ecea4d9a2724970da7532d5d4ec966dd` |
 | `assets/icons.svg` | 3982 | `c9882b2ac921b0e70182fe5ff85f8d122dc643753d56fc3767878f29bad4ed42` |
 | `assets/README.md` | 1658 | `a9986a49a285d09419e36117d96c3f0ee8f01c9717771f9d34731267f3d1f9ec` |
 | `CHANGELOG.md` | 4052 | `3df430d1bea3565205a6b75c01338faaf7315874f24be9069332e8eef9c18ed8` |

@@ -1,19 +1,19 @@
 # build-gui HTML 版改界面指南（README-UI）
 
 > 面向老板 / 非前端人员：**怎样安全地改界面、怎样预览、怎样检查、改坏了怎么回退**。
-> 技术规范以共享 kit 的 `docs/BOTYARD-WEB-UI-SPEC.md`（vendor 在 `webui/vendor/botyard-ui/docs/`）为准；本文件只讲操作。
+> 技术规范以 build-gui 自有 UI 基础资产内的 `docs/BOTYARD-WEB-UI-SPEC.md`（`webui/vendor/botyard-ui/docs/`，原 0.1.0 UI 基线并入）为参考；本文件只讲操作。
 
 ---
 
 ## 0. 现在是什么状态（Phase 1 / M1）
 
 - 本目录 `webui/` 是 build-gui HTML 版的 UI 源目录（**保持 `webui/`，不改名 `ui/`**）。
-- **Phase 1 只做静态骨架 + 离线预览 + 共享 kit 接入 + 检查/快照工具**：
+- **Phase 1 只做静态骨架 + 离线预览 + UI 基础资产并入 + 检查/快照工具**：
   - 四个页签（构建 / 环境 / VS Code / CMake）与全部模态框（产品管理 / 产物管理 / 合并烧录 / Git 5 个 / 快捷键 / 目录浏览器）的元素结构、文案键、动作名、表格列都已按旧 Tk 工具 1:1 摆好；
   - 所有按钮目前只做**静态/占位交互**（切页签、开关模态、渲染示例数据、复制示例文本），**不调用真实后端**、不编译/烧录/调试、不读写 `.gui-state.json`、不碰任何产品仓库；
   - 真正的后端桥接（本地 HTTP/SSE 服务、编译/烧录/工具链安装/Git/CMake 写盘等）在 **Phase 2** 接入，见 `memory/wp-html/phase1-bridge-contract.md`。
 - **旧 Tk 工具完全没动**：`main.py`、`run.bat`、`run.ps1`、`build_exe.ps1`、`buildgui/**`、`tests/**`、`products.json`、`tools/make_manual.py` 等保持原样，可照常使用。
-- 本次已对工具目录做 `git init` 与两级提交（基线提交 + Phase 1 提交），不 push、不建远端；出问题可用 git 回退（见第 6 节）。
+- 本次已对工具目录做 `git init` 与提交（基线提交 + Phase 1 提交 + 取消跨工具共享后的自包含调整提交），不 push、不建远端；出问题可用 git 回退（见第 7 节）。
 
 ---
 
@@ -48,7 +48,7 @@ python tools/snapshot_ui.py --reason "改颜色前"
 
 | 想改什么 | 改哪个文件 | 怎么改 | 备注 |
 |---|---|---|---|
-| 颜色 / 字体 / 字号 / 圆角 / 日志配色 | `webui/styles/theme.css` | 改 `:root` 里的 CSS 变量值（如 `--color-accent: #1d4ed8;`） | 这是 build-gui 的**主题覆盖**文件；颜色字面量只允许出现在这里与 vendor tokens 里；**其他 CSS 不能写颜色值** |
+| 颜色 / 字体 / 字号 / 圆角 / 日志配色 | `webui/styles/theme.css` | 改 `:root` 里的 CSS 变量值（如 `--color-accent: #1d4ed8;`） | 这是 build-gui 的**主题覆盖**文件；颜色字面量只允许出现在这里与 `webui/vendor/botyard-ui/tokens/theme.css` 里；**其他 CSS 不能写颜色值** |
 | 按钮/标题/提示/表头文案 | `webui/i18n/labels.zh-CN.json` | 改某个键右边的字符串（如 `"build.actions.compile": "编译"`） | **不要改左边的键名**；HTML/JS 通过键取文案 |
 | 页面里的文字 / 控件顺序 / 显隐 / 增删通用控件 | `webui/pages/*.html`、`webui/dialogs/*.html` 中注释标了 `[可改]` 的区域 | 改文字、调整顺序、加/删按钮或输入框（保留 `data-action` 等属性） | 注释标 `[勿改]` 的区域不要动 |
 | 某页/某面板显隐、日志面板高度、表格列顺序/列宽、默认页签 | `webui/config/ui.config.json` | `views.*.visible`、`panels.*`、`tables.<表>.columns` 顺序/`width`、`defaultView` | 列 key 必须与 HTML 的 `data-column` 一一对应；新增列要同时改 HTML 表头/行与 `tables` |
@@ -66,7 +66,7 @@ python tools/snapshot_ui.py --reason "改颜色前"
 |---|---|
 | 任何 `id="ui-..."`、`data-ui`、`data-action`、`data-i18n` 的**键名**、`data-list`/`data-column` 的**键名** | JS、检查工具、自动化验收都依赖这些锚点；改名属于破坏性变更（`check_ui.py` 会报错） |
 | 注释为 `<!-- [勿改] ... -->` 的结构（特别是应用壳 `index.html` / `preview.html` 的挂载点 `data-view`、`data-mount`、`data-bind`、`data-shell-log`） | 页面片段注入、事件委托、状态栏更新依赖这些结构 |
-| `webui/vendor/botyard-ui/**` 里的任何文件 | 共享 UI kit 的 vendor 副本，**只读**；要改共享 kit 必须回共享目录 `E:\Botyard-hand\botyard-ui-common\` 按规范评审后统一升级、重新 vendor |
+| `webui/vendor/botyard-ui/**` 里的任何文件 | build-gui 自有 UI 基础资产（原 0.1.0 UI 基线并入，随仓库自包含），**只读**；不要就地改；如需调整按第 6 节流程并同步更新 `VENDORED.md` 哈希 |
 | `webui/js/*.js` | 逻辑/渲染代码，不是文案；文案请改 labels JSON；确需改逻辑找开发者 |
 | HTML 里写内联 `onclick=`、`style="color:..."`、`<script>` 内容、外链 `http(s)://` 资源 | 硬约束（Phase 2 安全边界与离线要求），`check_ui.py` 会拦截；内联 `style` 只允许纯 `--*` CSS 变量 |
 | `webui/config/ui.config.json` 的 `shortcuts` 默认值 | 默认不绑定任何快捷键；快捷键由用户界面在 Phase 2 配置 |
@@ -82,7 +82,7 @@ python tools/snapshot_ui.py --reason "改颜色前"
 # 静态检查（默认检查 webui/：id 唯一 / 文案键存在 / 动作已注册 / 表格列一致 / 无内联脚本事件颜色）
 python tools/check_ui.py
 
-# 只跑 kit 自测（透传）
+# 只跑内置 check_ui 自测（透传）
 python tools/check_ui.py --self-test
 
 # 改前/改后快照（默认备份到 backups\webui-<时间戳>\，被 .gitignore 忽略）
@@ -114,7 +114,6 @@ webui/
 ├─ preview.html               离线静态预览页（mock 场景切换 + 模态快捷入口 + 主题切换）
 ├─ preview.bat / preview.ps1  双击启动本地静态预览（python -m http.server，127.0.0.1，端口 8765 起找空闲）
 ├─ README-UI.md               本文件
-├─ ui-contract.json           UI 契约预置（锁定关键 data-ui / id / action / 场景 / 文件；待 kit 支持 --contract 后启用）
 ├─ styles/
 │  ├─ theme.css               ★ 老板可改：主题变量覆盖（颜色/日志配色/字体），唯一允许颜色字面量的本地 CSS
 │  ├─ layout.css              布局/栅格/响应式（只用变量，无颜色字面量）
@@ -138,19 +137,19 @@ webui/
 │  └─ mock.js                 预览用中性示例数据 + default/empty/error 场景（无真实仓库路径/提交号）
 ├─ i18n/labels.zh-CN.json     ★ 全部界面文案键（build.* / env.* / vscode.* / cmake.* / dialogs / table.* 等）
 ├─ config/ui.config.json      默认页签/面板/表格列与宽度/快捷键默认（空）
-└─ vendor/botyard-ui/         共享 UI kit 的 vendor 副本（只读；含 VERSION、VENDORED.md、tokens/、components/、js/ui-core.js、preview/、docs/、tools/、ui-contract.schema.json 等）
+└─ vendor/botyard-ui/         build-gui 自有 UI 基础资产（原 0.1.0 UI 基线 commit 69853f2 并入，随仓库自包含；只读；含 VERSION、VENDORED.md、tokens/、components/、js/ui-core.js、preview/、docs/、tools/ 等）
 ```
 
 ---
 
-## 6. 共享 kit 来源与归档说明
+## 6. UI 基础资产来源与自包含说明
 
-- 来源目录：`E:\Botyard-hand\botyard-ui-common\`（Botyard UI Common 共享静态 UI 包，不含业务页面/后端/协议/品牌资源）。
-- 当前 vendored 版本：**0.1.0**（见 `webui/vendor/botyard-ui/VERSION`）；来源路径、git commit、拷贝文件清单与 SHA256 锁定见 `webui/vendor/botyard-ui/VENDORED.md`。
-- **重要状态**：共享 kit 已归档（`ARCHIVED.md`，commit `11f6e0d`「按老板澄清取消跨工具统一，停止共享 UI kit 维护，保留 0.1.0 基线」）；原计划的 0.1.1 以及 `ui-contract.schema.json` / `check_ui --root/--contract` 未落地。build-gui 将所需静态资产（tokens / 通用组件 / ui-core.js / 工具与规范）vendor 到本目录，**自包含、不再依赖共享目录存在**；共享目录不删除，仅留档。
-- **不要直接改 vendor 副本**：后续若组长决定升级共享 kit，由维护人整体替换 `webui/vendor/botyard-ui/`（排除 `.git` / `backups` / `__pycache__`）→ 更新 `VENDORED.md` 哈希 → 跑 `python tools/check_ui.py` 与预览确认。
-- 本工具自己的页面/样式/JS/文案/配置都在 `webui/` 下（vendor 之外），不放进共享 kit。
-- `webui/ui-contract.json` 已提前准备（锁定关键 data-ui / id / action / 场景 / 文件）；当前 vendor 的 0.1.0 `check_ui.py` 尚无 `--contract` 参数，待工具升级支持后 `tools/check_ui.py` 会自动带上；现阶段不影响检查与预览。
+- `webui/vendor/botyard-ui/` 是 **build-gui 自有 UI 基础资产**：原共享基线 0.1.0（commit `69853f2`）的静态资产（tokens / 通用组件 / ui-core.js / 预览与检查工具 / 规范文档）已并入本仓库，随 build-gui 仓库自包含；版本号 `0.1.0`、49 个基线文件与逐文件 SHA256 锁定见 `webui/vendor/botyard-ui/VENDORED.md`。
+- 按老板/PM 调整，**取消跨工具共享方案**：build-gui 与 EtherCAT Master 不再统一、不共用任何资产；无跨工具对齐 / lock 要求；原共享目录只作历史归档留档，build-gui 的运行、检查、快照与打包**不读取、不依赖任何仓库外部目录**（`tools/check_ui.py`、`tools/snapshot_ui.py` 只调用 `webui/vendor/botyard-ui/tools/` 下的内置工具）。
+- 本目录不含取消前未落地的 0.2.0 草稿内容（无 canvas-panel / colorbar / diagnostic-table / virtual-table / tooltip / busy / tokens.json 等）；不引入跨工具契约参数，`check_ui.py` 使用 0.1.0 基线的 `--ui-dir/--config/--labels/--actions/--tokens` 参数即可；`data-ui` 沿用 build-gui 既有约定 `area.component[.variant]`。
+- **后续由 build-gui 自己维护**：如需调整本目录，按“改前快照 → 修改 → 更新 `VENDORED.md` 哈希清单 → 跑 `python tools/check_ui.py` 与预览确认 → 提交”的流程执行；不要从任何外部目录拷贝/覆盖。
+- 基线内的 `docs/BOTYARD-WEB-UI-SPEC.md`、`components/README.md` 等保留了原 0.1.0 文档措辞（含历史“共享包”字样），仅作设计约定参考；build-gui 实际按本文件与 `VENDORED.md` 的自包含约定使用与维护。
+- 本工具自己的页面/样式/JS/文案/配置都在 `webui/` 下（`vendor/botyard-ui/` 之外），由 build-gui 自行维护。
 
 ---
 

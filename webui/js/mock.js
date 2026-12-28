@@ -334,7 +334,7 @@
     };
   }
 
-  /* 场景表：变量名使用 SCENARIOS，便于 check_ui.py --contract 静态提取场景名 */
+  /* 场景表：变量名使用 SCENARIOS，键名为 default / empty / error（供预览页 ?scenario= 选择） */
   var SCENARIOS = {
     default: baseScenario(),
 
@@ -416,11 +416,6 @@
   /* Phase 1 mock 响应：动作统一返回 {ok:true, mock:true}；不访问任何真实后端 */
   function handle(action, payload) {
     return { ok: true, mock: true, action: action, payload: payload || {} };
-  }
-
-  /* 向共享 ui-core（0.2.0+）注册场景名，供 check_ui.py --contract 校验 */
-  if (global.BotyardUI && typeof global.BotyardUI.registerScenarios === 'function') {
-    global.BotyardUI.registerScenarios(SCENARIOS);
   }
 
   global.BotyardMock = {
