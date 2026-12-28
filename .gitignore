@@ -1,0 +1,10 @@
+.gui-state.json
+.tmp/
+__pycache__/
+*.pyc
+debug.log
+.venv-exe/
+dist/
+.build/
+*.spec
+BotyardBuildTool.exe

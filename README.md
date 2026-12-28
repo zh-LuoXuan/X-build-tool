@@ -1,0 +1,331 @@
+# Botyard 构建工具
+
+按 `team-dev-config` 的约定，把 CMake 工程的**编译 / 烧录 / 调试**收到一个窗口里：选产品 → 选变体和档位 → 点按钮。
+
+> 详细用户手册（Word，10 页，带界面截图）：[`docs/用户手册.docx`](docs/用户手册.docx)
+> Markdown 源：[`docs/用户手册.md`](docs/用户手册.md)，由 [`tools/make_manual.py`](tools/make_manual.py) 生成。
+
+- 只读产品工程：`team-dev.json`、`CMakePresets.json`、`build/` 默认不写。例外只有三处，且都会先备份：`VS Code` 页签生成配置、`调试` 写一条 launch 配置、工具链装好后补写 `.vscode/settings.json`。
+- 轻依赖：Python 3.9+ 标准库 + tkinter；文件拖放用 `tkinterdnd2`（已打进 exe；源码运行需 `pip install tkinterdnd2`，没装时只是不能跨应用拖拽，按钮操作不受影响）。要发给没装 Python 的同事，直接打单文件 exe。
+- 工具链按 `toolchain.lock.json` 解析绝对路径，不信任 `PATH`（本机 PATH 上的 cmake 是 4.4.2，锁里是 4.4.4）。优先用产品自己的锁表；产品没有时用工具自带的 `tools/setup/toolchain.lock.json`（打包后的 exe 用内嵌副本），所以没有 `tools/setup/` 的工程也能编译。
+- **工具链自动安装**：启动时自检，缺 cmake / ninja / gcc / openocd 就按锁表下载 → 校验 SHA256 → 解压 → 验证版本；状态栏进度条显示整体百分比与当前步骤（下载某组件 / 校验 / 解压 / 验证）；锁表里有 `host-gcc`（宿主机测试用的原生 MinGW-w64 GCC）时也一并安装，不需要 PowerShell，也不依赖各工程的 `install-toolchain.ps1`。
+
+![构建页](docs/ui-build.png)
+
+![环境页](docs/ui-env.png)
+
+## 快速开始
+
+```powershell
+# 1) exe：一条命令打包 + 安装 + 建桌面快捷方式
+pwsh -File .\build_exe.ps1 -Shortcut
+
+# 2) 用 Python 跑（开发/调试用，工程目录里就能用）
+.\run.bat
+pwsh -File .\run.ps1
+```
+
+启动后：左边选产品 → 中间选构建目标 → 右边点操作。第一次运行会做一次工具链自检；缺了会**自动在后台装**（联网下载约几百 MB），进度打在日志里。
+
+- exe 就放在本工具目录里（`botyard-build-gui\BotyardBuildTool.exe`），和 `products.json` 同级，相对路径直接生效。
+- `build_exe.ps1` 会同时刷新桌面快捷方式。
+- exe 是窗口程序；`--list` / `--smoke` 这类命令行模式用 Python 版跑（`python main.py --list`），装好的 exe 从终端跑也能看到输出。
+
+### 工具链与离线安装
+
+- 默认装到 `%USERPROFILE%\.botyard\toolchains`（版本由 `tools/setup/toolchain.lock.json` 锁死）。
+- 网络受限：把官方压缩包（cmake / ninja / gcc / openocd / host-gcc 的压缩包）放进一个目录，设环境变量 `BOTYARD_TOOLCHAIN_ARCHIVE` 指向它即可离线安装；文件名和 SHA256 必须与锁表一致。
+- 下载优化：大文件自动用 4 个连接分段下载（HTTP Range，默认 `BOTYARD_DOWNLOAD_THREADS`=4，可设 1–8），中途断开会自动重试；状态栏显示百分比与实时速度；用镜像可设 `BOTYARD_TOOLCHAIN_MIRROR`（前缀拼接或含 `{url}` 的模板，下载后仍校验锁表 SHA256）。
+- 日志区工具栏有「复制命令」（只复制最近一次命令）和「复制日志」（一键复制全部日志）。
+- 「环境」页的「安装/修复工具链」按钮可以手动重跑；安装完成后会自动把工具路径写进各产品的 `.vscode/settings.json`（有备份），VS Code 里的构建/调试直接可用。
+
+### 同步 botyard-skills（自动）
+
+- **自动**：启动时后台扫描含 `skills/active/keil-to-cmake/scripts/sync-project.py` 的 `botyard-skills` 仓库（旧名 `team-dev-config` 不自动使用，只提示）；`git fetch` 发现落后提交或锁表有变化就自动同步。**手动**：环境页「同步 botyard-skills」按钮；找不到仓库时会弹目录选择并记住。
+- 动作依次是：`git pull --ff-only`（仓库脏或拉取失败就跳过 pull，用本地内容继续）→ 锁表复制到工具目录 `tools/setup/toolchain.lock.json`（不同才写，旧锁备份到 `%LOCALAPPDATA%\botyard-build-gui\backups\skills`）→ 对每个有 `team-dev.json` 的产品跑 `sync-project.py` 和 `sync-agent-rules.py`（不加 `--adopt`，冲突输出写日志）→ 跑 `scripts/install-skills.py install` 更新用户 agent 目录里的 skills 链接 → 刷新环境页并按新锁表补装缺失组件（如 host-gcc）。
+- 需要系统 PATH 里有 Python 3 才能跑这些脚本；没有 Python 时锁表仍会更新，但产品同步、AGENTS 和 skills 安装会报错跳过。
+
+### 工程更新后自动同步
+
+- 每 2 秒对比产品清单以及各工程的 `CMakePresets.json`、`team-dev.json`、`CMakeLists.txt`、`cmake/**/*.cmake`、`*.ld` 和 `tools/setup/toolchain.lock.json` 的快照。`git pull`、切分支或手工改动工程文件后，工具会自动重新加载产品与构建目标（编译/烧录中不打断，结束后再刷新），不需要重启。
+- `products.json` 里过期的 `kind`（如已经切到有 CMake 的分支仍写着 `git-only`）会自动写回实际类型；旧的 `当前没有 CMake 配置` 说明随之一并清掉。
+- 未在 `products.json` 手写 `debug.targetRules` 时，会从 `cmake/botyard-firmware.cmake` 的 `BOTYARD_VARIANT_FAMILY_*`（g0/g4/h7）自动推断各变体的 OpenOCD target。工程更新家族表后自动生效；`targetRules` 仍作为显式手工覆盖，优先于自动推断。
+- 工程默认的 interface / transport / target / speed 变了，`.gui-state.json` 里仍在沿用旧默认值的探针设置会自动跟随新默认值；用户改过的非默认值保留。
+- 合并对话框记住的 boot 变体如果已不存在，会回退到按 App 变体自动配对；app 基址若仍沿用链接脚本默认值，链接脚本更新后跟着更新，手动改过的基址保留。
+
+### 这台机器上的 Low 标签（重要）
+
+`E:\Botyard-hand\Botyard-hand4` 整个目录带 **Low 完整性标签**（沙箱 ACL 的遗留）。**在目录里直接复制/新建的 exe 会继承 Low 标签**，运行时会被降权：轻则 PyInstaller 解压失败（`Could not create temporary directory!`），重则 `cmake` 写不了 `build/`。
+
+`build_exe.ps1` 已经绕开了这个坑，流程是：
+
+1. 在工作区里打包（PyInstaller 子进程只能写工作区）；
+2. 把 exe 复制到工程外的 Medium 目录，换掉 Low 标签；
+3. 再 **Move** 回工具目录——同卷 Move 会保留文件自己的标签，所以最终 exe 是 Medium。
+
+所以：**exe 只认 `build_exe.ps1` 生成的那一份；不要用复制/另存的方式覆盖它**，否则会被降权。升级/改代码后重新跑一次 `build_exe.ps1` 即可。
+
+排查命令：`BotyardBuildTool.exe --env`（或 `python main.py --env`）会打印「进程完整性」，Medium 正常，Low 说明被复制坏了。
+
+`python.exe` 装在用户目录，不受这些标签影响，所以 Python 版（`run.bat`）随便跑。
+
+### 分发 exe
+
+把 `botyard-build-gui` 里的 `BotyardBuildTool.exe` + `products.json`（可选锁表 `tools/setup/toolchain.lock.json` 一起带）拷走即可；别的机器没有这个 Low 标签问题，复制过去能正常跑。
+
+目标机第一次启动会自检工具链，缺了自动下载安装（联网）或读 `BOTYARD_TOOLCHAIN_ARCHIVE` 做离线安装；`products.json` 的 `path` 按目标机的工程位置改成相对或绝对即可。注意 exe 没签名，首次运行 Windows 会弹 SmartScreen（更多信息 → 仍要运行）。
+
+## 操作矩阵
+
+| 按钮 | 做什么 | 用哪个档 |
+|---|---|---|
+| 仅配置 | `cmake --preset <p>` | 选中的 |
+| 编译 | configure + `cmake --build --preset <p>` | 选中的 |
+| 烧录 | 只烧现有 ELF（不编译） | 选中的 |
+| 调试 | 确保 `.vscode/launch.json` 里有当前目标的配置，然后**打开 VS Code**；按 F5 进源码调试 | 选中的 |
+| 编译+烧录 | 编译后烧 | 选中的 |
+| 编译+烧录+调试 | 编译 → 烧录 → 打开 VS Code（同「调试」） | 强制 `-debug` 档 |
+| 清理 | 删掉该 preset 的构建目录 | — |
+| 停止 / 取消 | 中断正在跑的编译 / 烧录（按进程树杀） | — |
+| 测试连接 | `openocd -c "init; shutdown"`，2 秒判断探针在不在 | — |
+
+「调试」不在 GUI 里开 GDB 控制台了——没有源码窗口的单步没意义。GUI 写一条 `[Botyard] <变体> — 烧写并调试` 的 cortex-debug 配置（指向当前 ELF 和 OpenOCD cfg，不挂 `preLaunchTask`），然后用 `code` 打开产品目录；调试由 VS Code 的 cortex-debug 负责（源码、断点、寄存器、调用栈都有）。
+
+「调试」强制 `-debug` 档（LTO 关、带完整调试信息）。core/head 有 `<variant>` 和 `<variant>-debug` 两档；`botyard-hand3-bootloader` 没有 `-debug` 档，就用该 preset 自己的 ELF，日志里会提示。
+
+`all` 是「全部变体（Release）」汇总构建：可以编译、可以烧录（从产物下拉里挑一条），**不能调试**——调试请选具体变体的 Debug 档。
+
+编译是增量的：源码、Git 状态和构建配置都没变时，工程自己的 APP 元数据脚本会复用旧时间戳，Ninja 不重新链接，`最近产物` 的日期也就保持不变（那是上次真正生成它的时间，不是漏刷新）。这时日志会提示「没有重新链接：源码和 Git 状态都没有变化，现有产物已是最新」，状态栏显示「已是最新（未重新链接）」。想要一份新时间的产物：改源码后再编译，或先「清理构建目录」再编译。
+
+**删除变体**：VS Code 页签生成的 preset 在 `CMakePresets.json` 里带 `vendor.botyard.generated` 标签（团队变体没有，GUI 不展示这个标签）。构建目标表支持 Ctrl/Shift 多选；选中项全部带标签时「构建目标」面板里（「烧录/调试产物」下拉框右侧）的「删除变体」才可点（含团队变体则置灰），点击后二次确认，只删这些条目的 configure preset / buildPreset / task / launch 配置（产品与外层工作区镜像里的 launch 配置一并删除，写前备份），工程原有配置和其他追加项不动；构建目录用「清理构建目录」单独删。旧版本生成、还没标签的 preset 第一次被选中时会自动补标签。
+
+### 编译后自动投递 Release 产物（firmware_packet）
+
+构建页「构建目标」下方「产物投递」小框默认勾选「编译后自动投递 Release」：本工具发起的编译成功（返回码 0）后，把 Release 档产物自动复制到 `..\firmware_packet`（相对工具目录，即 `E:\Botyard-hand\firmware_packet`）的 `S1` / `S2` 目录。同一处显示当前根目录，可直接输入相对工具目录的路径或绝对路径（回车/失焦生效），`更改…` 选文件夹后同盘会自动存成相对路径，`默认` 恢复 `..\firmware_packet`；开关与路径记在 `.gui-state.json` 的 `firmware_packet` 项（`root` 为空表示默认路径）。命令行的 `--smoke` 也遵循同一设置。
+
+- **哪些编译投**：team-dev 的 Release 档、`all`（全部变体 Release）、boot 的单档、VS Code 页生成的 `<variant>-release-<O>`；不投 `-debug` / `<variant>-debug-<O>` / `host-tests`。
+- **投哪些文件**：只收该 preset 构建目录 `bin/` 下的 `app-*.bin` 和 `boot-*.bin`，跳过 `.metadata.bin`、`.hex`、`.elf`、`.map`、`merged-*.bin`；每个产物家族（去掉末尾 `-v<版本>`）只取 `bin/` 里最新的一份，历史版本不带过去。
+- **目录映射**：文件名含 `s1` → `S1`，含 `s2` → `S2`；`common` 系列（`app-`/`boot-drive-common-*`）同时进 `S1` 和 `S2`，但 `drive-common-rope_dual`（app / boot）只进 `S1`（S2 没有 dual 产品）；匹配不到 S1/S2 的（如 d22 产物）跳过并在日志说明。根目录以及缺少的 `S1` / `S2` 按需自动创建。
+- **文件名与覆盖**：保持原名（版本号已在名字里），唯一固定别名 `app-drive-pushrod-*` → `app-drive-common-pushrod-*`；目标同名文件内容相同就跳过（日志记「已是最新」，不刷新修改时间），内容不同才覆盖；若新版本号比目标目录里同家族旧文件高，新版本就绪后自动删除那些低版本文件（更高版本和其他文件名不动，删除失败只记警告）。
+- **日志与失败**：每次投递逐条写日志，不弹窗；失败（目录建不了、文件被占用等）只记警告，不影响编译成功；增量编译未重新链接也会同步。只对之后的编译生效，不回填现有产物。
+
+### 合并 BootLoader + App
+
+![合并对话框](docs/ui-merge.png)
+
+选中 **App 产品及其变体** 后，点构建页右侧「合并烧录…」打开对话框：工具优先用 `botyard-hand-boot`（也兼容旧的 `botyard-hand3-bootloader`），按变体名自动配对 boot 变体（core 的 legacy `core` 默认配 `ctrl-s2-core_h7`），可手动改。**不要从 BootLoader 工程里点这个按钮**，当前选的是 boot 工程时工具会提示改选 App 产品。地址默认读 app 链接脚本的 `FLASH ORIGIN`（H7 `0x08020000`、G0/G4 `0x08003000`），也可以手输 app 基址（要求 4 字节对齐、≥ boot 产物、≤ app 区末尾；和链接脚本不一致会警告）。合并 = boot.bin + `0xFF` 填充 + app.bin，写到 `<app build>/bin/merged-<artifact>-bl<版本>.bin`。
+
+「合并并烧录」用构建页当前的探针参数把合并文件写到 `0x08000000`，然后 `dump_image` 读回、逐字节比对；不一致会报首个地址并可重试。烧前全片擦除沿用构建页的勾选。
+
+'## 产物管理（bin / hex）
+
+![产物管理窗口](docs/ui-artifacts.png)
+
+构建页左下「管理产物…」打开非模态窗口：按工程扫描范围（工具附近 + 「浏览目录…」）收集 `*/build/**/bin/*.bin|hex`，按产品分树，列出名称 / 大小 / 修改时间 / **变体** / **档位**（按 preset 映射，同名文件用「Release / Debug / 全部」区分；「打开所在目录」仍跳到实际 bin 目录）。
+
+- **查看**：hex 显示文本，bin 显示十六进制 dump（前 64 KB，超出截断）；双击用系统默认程序打开。编译/烧录任务完成后窗口会自动重新扫描，新产物排在最前。
+- **复制 / 剪切 / 粘贴**、删除、重命名（F2）、复制路径、导出到…；粘贴冲突时问「覆盖 / 自动改名 / 取消」。
+- **系统复制 / 系统粘贴**：走 Windows 文件剪贴板（CF_HDROP），可以和资源管理器互传，不用拖。
+- **拖动**：**按住 Alt** 拖动已选文件到资源管理器（拖出）或拖到左侧目录树（默认移动，按住 Ctrl 复制）；不按 Alt 的左键拖动是框选。资源管理器拖进列表（拖入）照旧。
+- **过滤**：默认只看 `.bin`；顶部「类型」可切 `bin` / `hex` / `全部`，默认还跳过 `.metadata.bin`；勾「显示 metadata」「包含非 bin 目录」放宽。
+- **表头调整列宽**：只有鼠标在表头竖线左右 8px 内才显示左右调整箭头；移到表头其它位置、数据区或空白处立即恢复普通指针（构建目标、产品管理、产物管理三张表一致）。
+- **全局多选（跨目录）**：选中集合跨目录保留。普通点击选当前文件（其它目录已选保留）；Ctrl+左键加选/取消；Shift+左键连选；左键按住拖动框选（从行或空白处开始，半透明浅蓝框可拖出列表/窗口边界继续框选）；空白处单击清空选择；勾顶部「复选框」后点第一列 ☐/☑ 逐项勾选；「全选当前」「清空选择」；顶部显示已选 N 个（M 个目录）；切换目录/筛选/编译刷新后仍保留（不存在的剔除）。**选中不会自动复制**，只有点「复制 / 剪切 / 系统复制」才写入剪贴板。
+- **跨目录集合**：在不同目录选多个产物 →「复制」→「粘贴到…」选目标目录（系统文件夹对话框里可新建文件夹）→ 一次粘贴成一组；「导出到…」同理；剪切后粘贴是移动；复制/剪切/删除/复制路径/系统复制/拖出都作用于全局已选集合。
+
+### 快捷键
+
+构建页右侧「配置快捷键」（「调试：交给 VS Code」提示下方）打开设置窗口，可给「仅配置 / 编译 / 烧录 / 调试 / 编译+烧录 / 编译+烧录+调试 / 测试连接 / 停止 / 取消」分别绑定按键。
+
+- 只接受 F1–F12，或带 Ctrl/Alt 的组合键（避免打字误触）；F2/F3 与编辑器常用 Ctrl 键（S/C/X/V/F/A/Z/Y）保留；
+- 保存在 `.gui-state.json`，冲突时询问是否改给当前动作；可单项清除或全部清除；
+- 焦点在输入框时 Ctrl 组合键不触发（F 键全局可用）；弹窗/子窗口打开时不触发；
+- 默认不绑定任何键。
+
+## VS Code 页签：生成 launch.json / tasks.json / preset
+
+给不想在 GUI 里点的人准备的第二条路：在 VS Code 里按 F5 就能「重编 + 烧写 + 调试」。
+
+![VS Code 页签](docs/ui-vscode.png)
+
+**怎么用**：选产品 → 表格里给每个变体设档位（`Debug` / `Release`，也能手输自定义档位）和优化等级（下拉 `-O0/-O1/-O2/-O3/-Og/-Os/-Ofast`，也能手输）、LTO、printf 浮点、是否额外生成 attach → 「预览」看三个文件的结果 → 「生成到工程」。生成的 preset 名是 `<变体>-<档位>-<等级>`（Debug 档仍是 `<变体>-debug-<等级>`，Release 是 `<变体>-release-<等级>`）。
+
+**生成什么**
+
+| 文件 | 改动 |
+|---|---|
+| `CMakePresets.json` | **追加** `<variant>-debug-<tag>`（如 `ctrl-s2-core_h7-debug-O2`）的 configure preset + buildPreset，继承 `base`、独立构建目录；团队默认的 `<variant>-debug` 不动 |
+| `.vscode/tasks.json` | 追加 `configure <preset>` / `build <preset>` 两个任务（形状与 team-dev 生成的一致） |
+| `.vscode/launch.json` | 追加 `<variant> [O2] — 烧写并调试`（`preLaunchTask` 指向上面的 build 任务）和可选的 `— 连接现有固件` |
+
+- 优化变量按产品自动识别：core/head 是 `BOTYARD_OPTIMIZATION`，finger/palm 是 `BOTYARD_OPT_FLAGS`（`products.json` 里也可显式指定）。所有工程都恒定带 `-g3`，选 `-O2` 也有调试符号。
+- 写盘前把原文件备份到 `%LOCALAPPDATA%\botyard-build-gui\backups\<产品>\`（不往工程里丢 `.bak`）；生成记录记在 `.gui-state.json` 里，支持「恢复备份」和「清理本工具生成项」。
+- 重复生成是幂等的：先按记录删掉上次生成的条目，再写当前表格的，不会堆重复项。
+- **注意**：这三个文件由 team-dev-config 生成，重跑 `sync-project.py` 会覆盖本次修改；生成时会提示。
+- 没有可编辑优化变量的工程（如 `botyard-hand3-bootloader`、`botyard-torque-controller`）：按现有 preset 生成 configure/build task + launch（不新增 preset，F5 仍可构建）；`botyard-hand-d22-palm-v4` 的 `-O2` 有运行异常风险，表格里会标黄提示。
+
+## CMake 页签：读/改配置、注入 include 与宏、缓存变量
+
+![CMake 页签](docs/ui-cmake.png)
+
+左边是产品文件树（懒加载，跳过 `.git` / `build` / `__pycache__`），双击打开；右边三个子页签：
+
+**编辑**
+- 行号、CMake 语法高亮、`Ctrl+F` 查找、`F3` 下一个、替换/全部替换、`Ctrl+S` 保存。
+- 打开时保持原文件的编码（UTF-8/BOM）和换行（CRLF/LF）；保存前自动备份到 `%LOCALAPPDATA%\botyard-build-gui\backups\<产品>\`。
+- 文件在外部被改过（mtime/size 变了）时，保存会先问你「覆盖/放弃」。
+- 可编辑白名单：`CMakeLists.txt`、`cmake/**/*.cmake`、`CMakePresets.json`、`CMakeUserPresets.json`、`tools/debug/*.cfg`；其他文件只读（生成的 `cmake/botyard-gui.cmake` 也只读）。
+- 保存 `CMakePresets.json` 会提示「sync 会覆盖」；「保存并配置」= 保存后跑一次当前 preset 的 configure。
+
+**注入配置**（类似 Keil 的 Folder Setup，但不手写 CMake）
+- 「添加目录…」把 include 目录加入列表（工程内写成相对路径，工程外写绝对路径并校验存在）；「添加文件…」选单个/多个文件，取它所在的目录作为 include 路径。重复检测按目录覆盖关系：和已添加项相同、已在已添加目录下、或新目录包含已添加项，都会判为重复并跳过。「添加定义…」加宏（`NAME` 或 `NAME=VALUE`）。
+- 支持上移/下移/删除，顺序即写入顺序；配置按产品记在 `.gui-state.json`。
+- 「预览」看生成结果；「生成」写 `cmake/botyard-gui.cmake` 并在 `CMakeLists.txt` 里插一行 `include(cmake/botyard-gui.cmake)`（带 `# [botyard-gui]` 标记，插在第一个 `add_executable`/`add_subdirectory` 之前）；「生成并配置」再多跑一次 configure；「移除工具配置」删生成文件并去掉那行 hook。
+- 只追加，不改工程原有 include/宏；生成文件重跑会覆盖，别手改它（改 CMakeLists 或回到 GUI）。
+
+**缓存变量**（cmake-gui 风格）
+- 跟随「构建」页当前构建目标的 `CMakeCache.txt`；没有 cache 时提示先 configure。
+- 默认隐藏 `INTERNAL` 和 `CMAKE_` 开头的内部变量，勾「显示内部/CMAKE_ 变量」可全看；双击编辑（BOOL 下拉、PATH 输入）。
+- 「应用并配置」= 用 `cmake -S <根> -B <构建目录> -D<变量>=<值>` 重新配置（保留其余 cache）。注意 preset 里定义的变量下一次 `cmake --preset` 会被覆盖；想长期生效改 preset（VS Code 页签那套）。
+
+## 调试是怎么跑的（VS Code）
+
+GUI 不再起 GDB 控制台——没有源码窗口的单步没意义。点「调试」时：
+
+1. 检查当前目标有没有 ELF（没有就提示先编译）；
+2. 往产品的 `.vscode/launch.json` 写一条 `[Botyard] <变体> — 烧写并调试` 的 cortex-debug 配置：`request: launch`、指向当前 preset 的 ELF、`configFiles` 指向工程的 OpenOCD cfg（没有就生成到缓存目录）、`runToEntryPoint: main`、**不挂 `preLaunchTask`**（编译/烧录归 GUI 管）；同名替换，不会堆重复项；第一次写之前把 launch.json 备份到 `%LOCALAPPDATA%\botyard-build-gui\backups\<产品>\`；
+3. 用 `code <产品目录>` 打开 VS Code，日志里告诉你「按 F5（或 Ctrl+Shift+D 选 `[Botyard] <变体> — 烧写并调试`）」。
+
+VS Code 那边需要 `cortex-debug` 扩展和 `.vscode/settings.json` 里的 `cortex-debug.openocdPath` / `gdbPath`：打开「VS Code」页或点「生成到工程」时会自动补写这些键（带备份），不用手填；补写失败才需要去「环境」页检查工具链。端口 3333 被残留 OpenOCD 占着时 GUI 会在日志里警告，先关掉它再按 F5。
+
+**VS Code 打开的是外层仓库（如 `Botyard-hand4`）而不是产品子目录时**：VS Code 只读工作区根目录的 `.vscode/launch.json` / `tasks.json`，所以本工具除了写产品自己的 `.vscode`，还会自动把这些任务/调试配置**镜像到外层工作区**：名称加 `<产品id> · ` 前缀、`${workspaceFolder}` 改写成 `${workspaceFolder}/<产品目录>`、任务 `cwd` 指向产品目录，并把这些工具路径补进外层 `.vscode/settings.json`（写前备份到缓存目录）；重复生成会替换旧镜像，恢复备份/清理生成项时也会从外层移除。启动时会自动把已生成过的配置补同步到外层；已经打开的 VS Code 没刷新时执行一次「开发人员: 重新加载窗口」或重新打开该文件夹即可在运行和调试图标里看到。产品目录自己的 `.vscode` 配置照旧生成。
+
+## 命令行（不用 GUI 也能验）
+
+```powershell
+python main.py --list                 # 列出产品和构建目标
+python main.py --env                  # 工具链解析结果
+python main.py --env -p botyard-hand4-core
+python main.py --smoke -p botyard-hand4-core -t ctrl-s2-core_h7-debug   # 真跑 configure + build
+python main.py --ui-selftest          # 只创建界面然后退出
+```
+
+`--smoke` 不烧录、不动探针，适合确认编译链路。
+
+## 产品清单
+
+`products.json` 是唯一入口，`path` 相对本文件：
+
+| id | 类型 | 说明 |
+|---|---|---|
+| `botyard-hand4-core` | team-dev | S1/S2 主控（H723），3 变体 × 2 档 + `all` |
+| `botyard-head` | team-dev | core 的 git worktree，独立成项，详情里能看到 `分支@commit` |
+| `botyard-hand-d22-finger-v4` | team-dev | S2 手指（G031），单变体 `daq-s2-finger` |
+| `botyard-hand-d22-palm-v4` | team-dev | S2 手掌（G474），单变体 `daq-s2-palm`；Release 刻意 `-O0` |
+| `botyard-hand3-bootloader` | presets-only | 12 个 preset，无 `team-dev.json`、无 `-debug` 档、无自带 OpenOCD cfg |
+
+启动时会递归扫工具目录附近（自身、上一层、上两层，最深 4 层，跳过 build/.git 等），发现没登记的 `team-dev.json` / `CMakePresets.json` 就在日志里提示，但不会自动改 `products.json`。`products.json` 里路径失效的记录会按目录名在扫描结果里自动重定位；工具被放到别的目录/别的盘也能找到工程。
+
+### 在工具里管理产品
+
+构建页左下角「管理产品…」打开编辑窗口：
+
+- **添加未登记工程…**：列出扫到、但还没登记的 CMake 工程，可多选添加（自动推断 `team-dev` / `presets-only`，id 撞了就加后缀）。
+- **扫描目录…**：指定任意目录（如 `F:\01_Working`），递归最多 8 层找工程，再从中挑要登记的；工具放在哪都不影响。
+- **编辑…**（或双击一行）：改 id、显示名、路径、类型、说明、优化变量；路径支持相对本文件（`../my-board`）或绝对路径，保存前校验目录存在。
+- **删除**：只从清单里移除，不动工程目录。
+- **打开 products.json**：用 VS Code 打开原文件，手改也行。
+
+失效的工作树（`.git` 文件指向的仓库已不存在）会自动跳过，不出现在产品列表，也不会被当作未登记工程提示。保存是原子写、保留 `_comment` 和既有字段，写完自动重新加载产品列表。`products.json` 结构就是：`schemaVersion` + `products[]`，每条含 `id` / `displayName` / `path` / `kind` / `note` / `optimizationVariable`，需要按 `debug` 覆盖探针或 target 的（比如 bootloader）仍建议手改。
+
+### Git 与工作树
+
+产品面板底部有「添加工程…」和「工作树…」；在「产品」表格里右键产品，可进行：
+
+- **切换分支…**：列出本地分支 + 远端跟踪分支（选远端会用 `git switch --track` 建本地分支）；工作区有未提交修改时先问是否 `git stash push -u` 再切，取消则不动。
+- **获取（fetch）**：`git fetch --all --prune`。
+- **拉取…**：可选仅快进（默认）/ 合并 / 变基；脏工作区直接拦下。
+- **提交…**：列出 `git status` 的改动文件（默认全选），填提交信息；流程是 `git reset` → `git add -- <勾选>` → `git commit -m`。
+- **查看历史…**：只读窗口显示 `git log --graph --decorate --oneline --all -n 300`。
+- **工作树管理…**：列出 worktree（路径 / 分支 / HEAD / 损坏或可清理 / 是否已登记产品），可新建（新建分支或检出已有分支，默认 `<仓库>-<分支>` 并自动登记为产品）、移除（默认不强删，失败后确认才 `--force`）、清理（`git worktree prune`）、修复（`git worktree repair`）、登记为产品。
+- **添加工程…**：弹出多选目录窗口（按住 Ctrl 点选多个 / Shift 连选，或「添加当前目录」），可一次登记多个目录；已登记的工程目录和失效工作树会自动隐藏；任何目录都能登记（不要求先有 CMake）。有 `team-dev.json` 记 `team-dev`、有 `CMakePresets.json` 记 `presets-only`，都没有记 `git-only`；`git-only` 产品当前没有构建目标，切到有 CMake 的分支后会重新扫描并出现构建目标。
+- 不包含 push；获取/拉取/提交在工作线程里跑，输出进日志区，完成后自动重扫产品与构建目标。损坏的工作树（例如 head 的 `.git` 仍指向改名前的旧目录）会显示 `- @ -`，操作前提示不是有效 git 仓库。
+
+### 探针 / 目标
+
+- core / head：默认值来自 `team-dev.json` 的 `debug`（`cmsis-dap` + `stm32h7x` + SWD + 1000 kHz）。
+- bootloader：默认写在 `products.json` 的 `debug` 里，按变体名做目标映射——含 `_h7` 用 `stm32h7x`，其余 G4 板用 `stm32g4x`。
+- 界面上的接口 / 传输 / 目标 / 速度可以改，按「产品:preset」记住。
+- 工程自带 `tools/debug/*.cfg` 就直接用；没有就在 `%LOCALAPPDATA%\botyard-build-gui\openocd\` 生成临时 cfg，**不往产品目录写**。
+
+### 加一个产品
+
+在 `products.json` 的 `products` 里加一条：
+
+```json
+{
+  "id": "my-board",
+  "displayName": "my-board",
+  "path": "../my-board",
+  "kind": "team-dev",
+  "debug": { "interface": "interface/stlink.cfg", "target": "target/stm32g4x.cfg",
+             "transport": "swd", "speedKHz": 1000 }
+}
+```
+
+`kind: team-dev` 走 `team-dev.json` 的变体；`kind: presets-only` 走 `CMakePresets.json` 的全部可见 preset。`debug` 是可选的覆盖项，`targetRules` 可以按变体名后缀改目标。VS Code 生成器用 `optimizationVariable` 指定优化等级变量（不填则从 profiles / CMakeLists 自动推断）。
+
+## 目录
+
+```
+botyard-build-gui/
+├─ main.py               入口（GUI / --list / --env / --smoke / --ui-selftest）
+├─ products.json         产品清单
+├─ run.bat / run.ps1     启动脚本（Python 版）
+├─ build_exe.ps1         打包 + 换标签 + 放进工具目录 + 快捷方式
+├─ BotyardBuildTool.exe  打包产物（本地生成，不入库）
+├─ buildgui/
+│  ├─ model.py           预设展开、变体/档位、产物发现、git 信息
+│  ├─ toolchain.py       锁表解析 + 版本校验
+│  ├─ commands.py        cmake / openocd / gdb 命令与脚本
+│  ├─ runner.py          流式执行、取消、端口、开控制台
+│  ├─ ops.py             编译 / 烧录 / 调试编排
+│  ├─ vscode_gen.py      launch.json / tasks.json / preset 生成与恢复
+│  ├─ state.py           .gui-state.json 与缓存目录（含 exe 目录解析）
+│  └─ ui.py              tkinter 界面
+└─ tests/                unittest（不需要板子和探针）
+```
+
+运行期写入只有两处：工具目录下的 `.gui-state.json`，和 `%LOCALAPPDATA%\botyard-build-gui\`（openocd 临时 cfg、gdb 脚本、日志）。
+
+## 已知限制
+
+- 只覆盖 CMake 工程；Keil（bdc / bldc / hand4-bootloader / d22-finger / d22-palm）不在范围内。代码里预留了 `kind`，以后加适配器。
+- 不做 `botyard-flash.exe` 那条串口/CAN 现场升级线。
+- 不做内嵌调试器：调试交给 VS Code 的 cortex-debug（源码、断点、调用栈都在那边）。
+- 不打包 exe（需要 Python）。
+
+## 测试
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+覆盖预设展开、变体/档位识别、目标映射、产物选择、cfg 生成、烧录命令、gdb 脚本、状态读写。测试用的临时目录放在 `tests/.tmp/`（DSH 沙箱下 `tempfile.mkdtemp` 建的 0o700 目录不可访问）。
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

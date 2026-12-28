@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "_comment": "产品清单（唯一入口）。path 相对本文件所在目录。kind: team-dev = 有 team-dev.json 的 CMake 工程；presets-only = 只有 CMakePresets.json 的工程。optimizationVariable 是该工程用于优化等级的 cache 变量；留空则自动推断。",
+  "products": [
+    {
+      "id": "botyard-hand-drive-bdc",
+      "displayName": "botyard-hand-drive-bdc",
+      "path": "E:/Botyard-hand/Botyard-hand4/botyard-hand-drive-bdc",
+      "kind": "team-dev",
+      "note": ""
+    },
+    {
+      "id": "botyard-hand-drive-bldc",
+      "displayName": "botyard-hand-drive-bldc",
+      "path": "E:/Botyard-hand/Botyard-hand4/botyard-hand-drive-bldc",
+      "kind": "team-dev",
+      "note": ""
+    },
+    {
+      "id": "botyard-hand-daq-finger",
+      "displayName": "botyard-hand-daq-finger",
+      "path": "E:/Botyard-hand/Botyard-hand4/botyard-hand-daq-finger",
+      "kind": "team-dev",
+      "note": ""
+    },
+    {
+      "id": "botyard-hand-daq-palm",
+      "displayName": "botyard-hand-daq-palm",
+      "path": "E:/Botyard-hand/Botyard-hand4/botyard-hand-daq-palm",
+      "kind": "team-dev",
+      "note": ""
+    },
+    {
+      "id": "botyard-hand-boot",
+      "displayName": "botyard-hand-boot",
+      "path": "E:/Botyard-hand/botyard-hand-boot",
+      "kind": "presets-only",
+      "note": "引导程序；G0/G4/H7 探针目标按工程的变体家族自动推断",
+      "debug": {
+        "interface": "interface/cmsis-dap.cfg",
+        "transport": "swd",
+        "target": "target/stm32g4x.cfg",
+        "speedKHz": 1000
+      }
+    },
+    {
+      "id": "botyard-hand-d22-core-h7",
+      "displayName": "botyard-hand-d22-core-h7",
+      "path": "E:/Botyard-hand/Botyard-hand3/botyard-hand-d22-core-h7",
+      "kind": "git-only",
+      "note": ""
+    },
+    {
+      "id": "botyard-hand-d22-finger",
+      "displayName": "botyard-hand-d22-finger",
+      "path": "E:/Botyard-hand/Botyard-hand3/botyard-hand-d22-finger",
+      "kind": "team-dev",
+      "note": ""
+    },
+    {
+      "id": "botyard-hand-d22-palm",
+      "displayName": "botyard-hand-d22-palm",
+      "path": "E:/Botyard-hand/Botyard-hand3/botyard-hand-d22-palm",
+      "kind": "team-dev",
+      "note": ""
+    },
+    {
+      "id": "botyard-hand-ctrl-core",
+      "displayName": "botyard-hand-ctrl-core",
+      "path": "E:/Botyard-hand/Botyard-hand4/botyard-hand-ctrl-core",
+      "kind": "team-dev",
+      "note": ""
+    }
+  ]
+}
