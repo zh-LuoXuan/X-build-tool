@@ -1,0 +1,51 @@
+<!-- ==========================================================================
+     模态片段：Git 提交（webui/dialogs/git-commit.html）
+     --------------------------------------------------------------------------
+     - 改动文件表（data-list="git_commit_files"：select/path/status）、全选/全不选、
+       提交信息、提交/关闭；红线提示：仅提交勾选文件（不提供清理/重置入口）。
+     - HTML 片段（不含 <script>）；Phase 1 只做静态骨架与占位交互。
+     - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
+     ========================================================================== -->
+
+<dialog class="ui-dialog ui-dialog--medium" id="ui-dlg-git-commit" data-ui="common.dialog" aria-labelledby="ui-dlg-git-commit-title">
+  <form method="dialog" class="ui-dialog__form">
+    <header class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="ui-dlg-git-commit-title" data-i18n="git.commit.title">提交</h2>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-git-commit-close-x" data-action="app.dialog.close" data-dialog="ui-dlg-git-commit" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+    </header>
+    <div class="ui-dialog__body">
+      <div class="dialog-form-stack">
+        <!-- [勿改] 改动文件表：data-list="git_commit_files" 与 config 列一致 -->
+        <div class="ui-table-wrap dialog-table-wrap" data-ui="common.table">
+          <table class="ui-table" id="ui-git-commit-table" data-list="git_commit_files">
+            <thead>
+              <tr>
+                <th class="ui-table__select" data-column="select" scope="col"><span data-i18n="table.git_commit_files.select">选</span></th>
+                <th data-column="path" scope="col"><span data-i18n="table.git_commit_files.path">文件</span></th>
+                <th data-column="status" scope="col"><span data-i18n="table.git_commit_files.status">状态</span></th>
+              </tr>
+            </thead>
+            <tbody id="ui-git-commit-body" data-bind="git.commit.body"></tbody>
+          </table>
+        </div>
+        <div class="ui-btn-row" id="ui-git-commit-select-actions">
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-git-commit-select-all" data-action="git.commit.select-all" data-i18n="git.commit.selectAll">全选</button>
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-git-commit-select-none" data-action="git.commit.select-none" data-i18n="git.commit.selectNone">全不选</button>
+        </div>
+        <!-- [可改] 提交信息输入 -->
+        <div class="ui-field">
+          <label class="ui-field__label" for="ui-git-commit-message" data-i18n="git.commit.messageLabel">提交信息</label>
+          <textarea class="ui-textarea" id="ui-git-commit-message" rows="3" data-i18n-placeholder="git.commit.messagePlaceholder" placeholder="提交信息"></textarea>
+        </div>
+        <p class="panel__hint" data-i18n="git.commit.hint">仅提交勾选文件（git reset → git add -- &lt;勾选文件&gt; → git commit -m）。</p>
+      </div>
+    </div>
+    <footer class="ui-dialog__footer">
+      <div class="dialog-buttons dialog-buttons--footer">
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-git-commit-run" data-action="git.commit.run" data-i18n="git.commit.submit">提交</button>
+      </div>
+      <span class="ui-spacer"></span>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-git-commit-close" data-action="app.dialog.close" data-dialog="ui-dlg-git-commit" data-i18n="git.commit.close">关闭</button>
+    </footer>
+  </form>
+</dialog>

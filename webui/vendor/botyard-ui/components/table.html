@@ -1,0 +1,39 @@
+<!-- 组件：表格 table（共享片段，纯结构占位，不含任何业务字段） -->
+<!-- 约定：data-list 对应 ui.config.json 的 tables 键；data-column 与列配置 key 一致；列顺序/宽度由配置控制 -->
+<!-- [可改] 表头文案（data-i18n 键）、列数、示例行；勿改 data-ui/data-list/data-column 锚点 -->
+<div class="ui-table-wrap" data-ui="common.table">
+  <table class="ui-table" id="ui-common-table" data-list="example-list">
+    <thead>
+      <tr>
+        <th class="ui-table__select" data-column="select" scope="col">
+          <input type="checkbox" class="ui-checkbox" id="ui-common-table-select-all" data-action="demo.table.select-all" data-i18n-aria-label="common.table.selectAll" aria-label="全选">
+        </th>
+        <th data-column="name" scope="col" aria-sort="none">
+          <button type="button" class="ui-table__sort" id="ui-common-table-sort-name" data-action="demo.table.sort" data-sort-key="name" data-i18n="common.table.name">名称</button>
+        </th>
+        <th data-column="status" scope="col">
+          <span data-i18n="common.table.status">状态</span>
+        </th>
+        <th data-column="detail" scope="col">
+          <span data-i18n="common.table.detail">详情</span>
+        </th>
+      </tr>
+    </thead>
+    <!-- [勿改] tbody 由各工具 JS 按数据渲染；行的 data-column 需与表头一致 -->
+    <tbody id="ui-common-table-body">
+      <!-- [可改] 示例行（占位数据，可在各工具中替换为真实渲染） -->
+      <tr>
+        <td data-column="select"><input type="checkbox" class="ui-checkbox" id="ui-common-table-row-1" data-action="demo.table.select-row" data-i18n-aria-label="common.table.selectRow" aria-label="选择行"></td>
+        <td data-column="name">示例条目 A</td>
+        <td data-column="status"><span class="ui-badge ui-badge--ok">示例状态</span></td>
+        <td data-column="detail" class="ui-muted">示例说明</td>
+      </tr>
+      <tr>
+        <td data-column="select"><input type="checkbox" class="ui-checkbox" id="ui-common-table-row-2" data-action="demo.table.select-row" data-i18n-aria-label="common.table.selectRow" aria-label="选择行"></td>
+        <td data-column="name">示例条目 B</td>
+        <td data-column="status"><span class="ui-badge ui-badge--info">示例状态</span></td>
+        <td data-column="detail" class="ui-muted">示例说明</td>
+      </tr>
+    </tbody>
+  </table>
+</div>

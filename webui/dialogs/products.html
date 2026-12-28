@@ -1,0 +1,88 @@
+<!-- ==========================================================================
+     模态片段：产品管理（webui/dialogs/products.html）
+     --------------------------------------------------------------------------
+     - 原生 <dialog> 骨架（由 app.js 注入模态容器，ui-core.js 的 openDialog/closeDialog 开关）；
+     - 记录表格 data-list="products" 与 config tables.products 列一致（id/kind/path/note）；
+     - HTML 片段（不含 <script>）；老板可改 [可改] 区块，勿改 id / data-ui / data-action / data-i18n 键。
+     - Phase 1 只做静态骨架与占位交互；增删改/扫描/原子写在 Phase 2 接入。
+     ========================================================================== -->
+
+<dialog class="ui-dialog ui-dialog--wide" id="ui-dlg-products" data-ui="common.dialog" aria-labelledby="ui-dlg-products-title">
+  <form method="dialog" class="ui-dialog__form">
+    <header class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="ui-dlg-products-title" data-i18n="products.title">管理产品（products.json）</h2>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-products-close-x" data-action="app.dialog.close" data-dialog="ui-dlg-products" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+    </header>
+    <div class="ui-dialog__body">
+      <div class="dialog-form-stack">
+        <!-- [勿改] 产品记录表：data-list="products" 与 config 列一致 -->
+        <div class="ui-table-wrap dialog-table-wrap" data-ui="common.table">
+          <table class="ui-table" id="ui-products-table" data-list="products">
+            <thead>
+              <tr>
+                <th data-column="id" scope="col"><span data-i18n="table.products.id">产品 id</span></th>
+                <th data-column="kind" scope="col"><span data-i18n="table.products.kind">类型</span></th>
+                <th data-column="path" scope="col"><span data-i18n="table.products.path">路径</span></th>
+                <th data-column="note" scope="col"><span data-i18n="table.products.note">说明</span></th>
+              </tr>
+            </thead>
+            <tbody id="ui-products-body" data-bind="products.body"></tbody>
+          </table>
+        </div>
+
+        <!-- [可改] 产品编辑表单（Phase 2 点「编辑…」/双击行时显示；静态骨架默认隐藏） -->
+        <section class="panel" id="ui-products-editor" data-ui="products.form.editor" hidden>
+          <h3 class="panel__title" data-i18n="products.editor.title">编辑产品记录</h3>
+          <div class="dialog-field-row">
+            <div class="ui-field">
+              <label class="ui-field__label" for="ui-products-edit-id" data-i18n="products.editor.id">产品 id</label>
+              <input class="ui-input" id="ui-products-edit-id" type="text" autocomplete="off">
+            </div>
+            <div class="ui-field">
+              <label class="ui-field__label" for="ui-products-edit-display" data-i18n="products.editor.displayName">显示名</label>
+              <input class="ui-input" id="ui-products-edit-display" type="text" autocomplete="off">
+            </div>
+            <div class="ui-field">
+              <label class="ui-field__label" for="ui-products-edit-path" data-i18n="products.editor.path">路径</label>
+              <input class="ui-input" id="ui-products-edit-path" type="text" autocomplete="off">
+            </div>
+            <div class="ui-field">
+              <label class="ui-field__label" for="ui-products-edit-kind" data-i18n="products.editor.kind">类型</label>
+              <select class="ui-select" id="ui-products-edit-kind">
+                <option value="team-dev">team-dev</option>
+                <option value="presets-only">presets-only</option>
+                <option value="git-only">git-only</option>
+              </select>
+            </div>
+            <div class="ui-field">
+              <label class="ui-field__label" for="ui-products-edit-note" data-i18n="products.editor.note">说明</label>
+              <input class="ui-input" id="ui-products-edit-note" type="text" autocomplete="off">
+            </div>
+            <div class="ui-field">
+              <label class="ui-field__label" for="ui-products-edit-opt" data-i18n="products.editor.optimization">优化变量</label>
+              <input class="ui-input" id="ui-products-edit-opt" type="text" autocomplete="off">
+            </div>
+          </div>
+          <div class="ui-btn-row">
+            <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-products-edit-save" data-action="products.editor.save" data-i18n="products.editor.save">保存</button>
+            <button type="button" class="ui-btn ui-btn--sm" id="ui-products-edit-cancel" data-action="products.editor.cancel" data-i18n="products.editor.cancel">取消</button>
+          </div>
+        </section>
+
+        <p class="panel__hint" id="ui-products-summary" data-bind="products.summary" data-i18n="products.summary">5 个产品；发现 2 个未登记工程（静态示例）</p>
+      </div>
+    </div>
+    <footer class="ui-dialog__footer">
+      <!-- [可改] 底部操作按钮（文案改 labels 键；data-action 勿改） -->
+      <div class="dialog-buttons dialog-buttons--footer">
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-products-add-pending" data-action="products.add-pending" data-i18n="products.addPending">添加未登记工程…</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-products-scan" data-action="products.scan" data-i18n="products.scan">扫描目录…</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-products-edit" data-action="products.edit" data-i18n="products.edit">编辑…</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-products-delete" data-action="products.delete" data-i18n="products.delete">删除</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-products-open-json" data-action="products.open-json" data-i18n="products.openJson">打开 products.json</button>
+      </div>
+      <span class="ui-spacer"></span>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-products-close" data-action="app.dialog.close" data-dialog="ui-dlg-products" data-i18n="products.close">关闭</button>
+    </footer>
+  </form>
+</dialog>

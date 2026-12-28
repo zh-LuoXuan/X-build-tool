@@ -1,0 +1,28 @@
+<!-- ==========================================================================
+     模态片段：Git 历史（webui/dialogs/git-history.html）
+     --------------------------------------------------------------------------
+     - 只读 git log --graph 文本输出区（由 app.js / Phase 2 的 /api/git/log 填充）、
+       刷新 / 复制 / 关闭；HTML 片段（不含 <script>）。
+     - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
+     ========================================================================== -->
+
+<dialog class="ui-dialog ui-dialog--medium" id="ui-dlg-git-history" data-ui="common.dialog" aria-labelledby="ui-dlg-git-history-title">
+  <form method="dialog" class="ui-dialog__form">
+    <header class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="ui-dlg-git-history-title" data-i18n="git.history.title">查看历史</h2>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-git-history-close-x" data-action="app.dialog.close" data-dialog="ui-dlg-git-history" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+    </header>
+    <div class="ui-dialog__body">
+      <!-- [可改] 历史输出区（只读文本，由 JS 写入 textContent） -->
+      <pre class="history-output" id="ui-git-history-output" data-ui="git.history.output" data-bind="git.history.output" data-i18n="git.history.empty">暂无提交历史</pre>
+    </div>
+    <footer class="ui-dialog__footer">
+      <div class="dialog-buttons dialog-buttons--footer">
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-git-history-refresh" data-action="git.history.refresh" data-i18n="git.history.refresh">刷新</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-git-history-copy" data-action="git.history.copy" data-i18n="git.history.copy">复制</button>
+      </div>
+      <span class="ui-spacer"></span>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-git-history-close" data-action="app.dialog.close" data-dialog="ui-dlg-git-history" data-i18n="git.history.close">关闭</button>
+    </footer>
+  </form>
+</dialog>

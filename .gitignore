@@ -8,3 +8,7 @@ dist/
 .build/
 *.spec
 BotyardBuildTool.exe
+# Phase 1：UI 快照备份与临时目录（snapshot_ui.py 默认写到 backups/；临时文件不提交）
+backups/
+webui/backups/
+*.tmp

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "defaultView": "main",
+  "tables": {
+    "example-items": {
+      "labelKey": "example.table.title",
+      "columns": [
+        { "key": "name", "labelKey": "example.table.name", "width": 220, "sortable": false },
+        { "key": "status", "labelKey": "example.table.status", "width": 120, "sortable": false }
+      ]
+    }
+  },
+  "shortcuts": {
+    "F2": "example.toast"
+  }
+}

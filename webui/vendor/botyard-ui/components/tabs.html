@@ -1,0 +1,21 @@
+<!-- 组件：标签页 tabs（共享片段，纯结构占位，不含任何业务字段） -->
+<!-- [可改] 标签页名称与数量：可改 data-i18n 文案键、增删标签与面板；勿改 role/data-action/id 约定 -->
+<nav class="ui-tabs" id="ui-common-tabs" data-ui="common.tabs" role="tablist" aria-label="视图切换">
+  <button type="button" class="ui-tab is-active" id="ui-common-tab-one" role="tab" aria-selected="true" aria-controls="ui-common-panel-one" data-action="demo.tab.select" data-tab="one" data-i18n="common.tabs.one">标签一</button>
+  <button type="button" class="ui-tab" id="ui-common-tab-two" role="tab" aria-selected="false" aria-controls="ui-common-panel-two" data-action="demo.tab.select" data-tab="two" data-i18n="common.tabs.two">标签二</button>
+  <button type="button" class="ui-tab" id="ui-common-tab-three" role="tab" aria-selected="false" aria-controls="ui-common-panel-three" data-action="demo.tab.select" data-tab="three" data-i18n="common.tabs.three">标签三</button>
+</nav>
+<div class="ui-tabpanels" data-ui="common.tabs.panels">
+  <section class="ui-tabpanel" id="ui-common-panel-one" role="tabpanel" aria-labelledby="ui-common-tab-one">
+    <!-- [可改] 标签一面板内容占位 -->
+    <p class="ui-muted" data-i18n="common.tabs.panelPlaceholder">面板内容占位</p>
+  </section>
+  <section class="ui-tabpanel" id="ui-common-panel-two" role="tabpanel" aria-labelledby="ui-common-tab-two" hidden>
+    <!-- [可改] 标签二面板内容占位 -->
+    <p class="ui-muted" data-i18n="common.tabs.panelPlaceholder">面板内容占位</p>
+  </section>
+  <section class="ui-tabpanel" id="ui-common-panel-three" role="tabpanel" aria-labelledby="ui-common-tab-three" hidden>
+    <!-- [可改] 标签三面板内容占位 -->
+    <p class="ui-muted" data-i18n="common.tabs.panelPlaceholder">面板内容占位</p>
+  </section>
+</div>

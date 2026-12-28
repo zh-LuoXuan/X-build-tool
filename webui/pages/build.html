@@ -1,0 +1,178 @@
+<!-- ==========================================================================
+     build-gui 构建页片段（webui/pages/build.html）
+     --------------------------------------------------------------------------
+     说明：
+       - 本文件是 HTML 片段（不含 <script>），由 app.js 注入 index.html / preview.html
+         的 data-view="build" 容器；元素 id 全局唯一（ui-build-*）；
+       - 业务动作只写 data-action（注册表见 js/actions.js），文案只写 data-i18n
+         （文案表见 i18n/labels.zh-CN.json），表格列见 config/ui.config.json；
+       - 老板可改范围：带 [可改] 注释的区块（文字/顺序/显隐/增删通用控件）；
+         勿改 id / data-ui / data-action / data-i18n 键与 [勿改] 区块。
+       - Phase 1 只做静态骨架与占位交互；编译/烧录/调试等真实逻辑在 Phase 2 接入。
+     ========================================================================== -->
+
+<section class="build-layout" id="ui-build-page" data-ui="build.page">
+  <!-- [勿改] 产品面板：产品列表容器 + 操作按钮；列表项由 app.js 按 mock / API 数据渲染 -->
+  <section class="panel build-panel-products" id="ui-build-panel-products" data-ui="build.panel.products">
+    <header class="panel__header">
+      <h2 class="panel__title" data-i18n="build.products.title">产品</h2>
+      <span class="ui-muted" id="ui-build-product-count" data-bind="products.count"></span>
+    </header>
+    <ul class="product-list" id="ui-build-product-list" data-ui="build.list.products"></ul>
+    <!-- [可改] 产品面板操作按钮（文案改 labels 键；data-action 勿改） -->
+    <div class="btn-grid" id="ui-build-products-actions">
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-build-products-rescan" data-action="build.products.rescan" data-i18n="build.products.rescan">重新扫描</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-build-products-manage" data-action="build.products.manage" data-i18n="build.products.manage">管理产品…</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-build-artifacts-manage" data-action="build.artifacts.manage" data-i18n="build.artifacts.manage">管理产物…</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-build-products-add" data-action="build.products.add" data-i18n="build.products.add">添加工程…</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-build-products-worktree" data-action="build.products.worktree" data-i18n="build.products.worktree">工作树…</button>
+    </div>
+    <!-- [勿改] 产品右键菜单骨架（Phase 2 绑定 contextmenu；按钮动作已注册，静态预览可点） -->
+    <div class="context-menu" id="ui-build-product-menu" data-ui="build.menu.product" hidden>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-menu-branch" data-action="git.branch.open" data-i18n="build.menu.branch">切换分支…</button>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-menu-fetch" data-action="git.fetch" data-i18n="build.menu.fetch">获取</button>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-menu-pull" data-action="git.pull.open" data-i18n="build.menu.pull">拉取…</button>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-menu-commit" data-action="git.commit.open" data-i18n="build.menu.commit">提交…</button>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-menu-history" data-action="git.history.open" data-i18n="build.menu.history">查看历史…</button>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-menu-worktree" data-action="git.worktree.open" data-i18n="build.menu.worktree">工作树管理…</button>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-menu-add" data-action="build.products.add" data-i18n="build.products.add">添加工程…</button>
+    </div>
+  </section>
+
+  <!-- [勿改] 构建目标面板：四列表格（variant/profile/preset/recent_artifact）与 config tables.entries 对齐 -->
+  <section class="panel build-panel-entries" id="ui-build-panel-entries" data-ui="build.panel.entries">
+    <header class="panel__header">
+      <h2 class="panel__title" data-i18n="build.entries.title">构建目标</h2>
+    </header>
+    <div class="ui-table-wrap" data-ui="common.table">
+      <table class="ui-table" id="ui-build-entries-table" data-list="entries">
+        <thead>
+          <tr>
+            <th data-column="variant" scope="col"><span data-i18n="table.entries.variant">变体</span></th>
+            <th data-column="profile" scope="col"><span data-i18n="table.entries.profile">档位</span></th>
+            <th data-column="preset" scope="col"><span data-i18n="table.entries.preset">configure preset</span></th>
+            <th data-column="recent_artifact" scope="col"><span data-i18n="table.entries.recent_artifact">最近产物</span></th>
+          </tr>
+        </thead>
+        <!-- [勿改] 数据行由 app.js 渲染（行 td 带 data-column；选中行 .is-selected） -->
+        <tbody id="ui-build-entries-body" data-bind="entries.body"></tbody>
+      </table>
+    </div>
+    <!-- [可改] 烧录/调试产物下拉与操作按钮 -->
+    <div class="ui-toolbar" id="ui-build-elf-bar">
+      <label class="ui-field__label" for="ui-build-elf-select" data-i18n="build.elf.label">烧录/调试产物</label>
+      <select class="ui-select" id="ui-build-elf-select" data-bind="elf.select"></select>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-build-elf-refresh" data-action="build.elf.refresh" data-i18n="build.elf.refresh">刷新</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-build-entries-delete-variant" data-action="build.entries.delete-variant" data-i18n="build.entries.delete_variant">删除变体</button>
+      <span class="ui-muted" id="ui-build-entries-count" data-bind="entries.count"></span>
+    </div>
+    <!-- [可改] 产物投递（firmware_packet）：开关 / 根目录输入框 / 更改… / 默认 -->
+    <section class="packet-bar" id="ui-build-packet" data-ui="build.packet">
+      <label class="ui-check" for="ui-build-packet-enabled">
+        <input class="ui-checkbox" id="ui-build-packet-enabled" type="checkbox" data-bind="packet.enabled">
+        <span data-i18n="build.packet.enabled">编译后自动投递 Release</span>
+      </label>
+      <input class="ui-input" id="ui-build-packet-root" type="text" autocomplete="off" data-bind="packet.root" data-i18n-placeholder="build.packet.rootPlaceholder" placeholder="投递根目录（默认 ..\firmware_packet）">
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-build-packet-change" data-action="build.packet.change" data-i18n="build.packet.change">更改…</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-build-packet-default" data-action="build.packet.default" data-i18n="build.packet.default">默认</button>
+    </section>
+  </section>
+
+  <!-- [勿改] 右侧：探针/目标 + 操作按钮组 -->
+  <div class="build-panel-side" id="ui-build-panel-side">
+    <section class="panel" id="ui-build-probe" data-ui="build.panel.probe">
+      <header class="panel__header">
+        <h2 class="panel__title" data-i18n="build.probe.title">探针 / 目标</h2>
+      </header>
+      <div class="probe-form">
+        <div class="form-row">
+          <label class="form-row__label" for="ui-build-probe-interface" data-i18n="build.probe.interface">接口</label>
+          <input class="ui-input" id="ui-build-probe-interface" type="text" autocomplete="off" data-bind="probe.interface">
+        </div>
+        <div class="form-row">
+          <label class="form-row__label" for="ui-build-probe-transport" data-i18n="build.probe.transport">传输</label>
+          <select class="ui-select" id="ui-build-probe-transport" data-bind="probe.transport">
+            <option value="swd" data-i18n="build.probe.transportSwd">swd</option>
+            <option value="jtag" data-i18n="build.probe.transportJtag">jtag</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-row__label" for="ui-build-probe-target" data-i18n="build.probe.target">目标</label>
+          <input class="ui-input" id="ui-build-probe-target" type="text" autocomplete="off" data-bind="probe.target">
+        </div>
+        <div class="form-row">
+          <label class="form-row__label" for="ui-build-probe-speed" data-i18n="build.probe.speed">速度 kHz</label>
+          <input class="ui-input" id="ui-build-probe-speed" type="number" min="100" step="100" data-bind="probe.speed">
+        </div>
+        <div class="probe-checks">
+          <label class="ui-check" for="ui-build-probe-verify">
+            <input class="ui-checkbox" id="ui-build-probe-verify" type="checkbox" data-bind="probe.verify">
+            <span data-i18n="build.probe.verify">烧后校验</span>
+          </label>
+          <label class="ui-check" for="ui-build-probe-erase">
+            <input class="ui-checkbox" id="ui-build-probe-erase" type="checkbox" data-bind="probe.erase">
+            <span data-i18n="build.probe.erase">烧前全片擦除</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- [可改] 操作按钮组：增删/顺序可改，data-action 勿改 -->
+    <section class="panel" id="ui-build-actions" data-ui="build.panel.actions">
+      <header class="panel__header">
+        <h2 class="panel__title" data-i18n="build.actions.title">操作</h2>
+      </header>
+      <div class="build-actions-grid">
+        <button type="button" class="ui-btn" id="ui-build-btn-configure" data-action="build.job.configure" data-i18n="build.actions.configure">仅配置</button>
+        <button type="button" class="ui-btn ui-btn--primary" id="ui-build-btn-compile" data-action="build.job.compile" data-i18n="build.actions.compile">编译</button>
+        <button type="button" class="ui-btn" id="ui-build-btn-flash" data-action="build.job.flash" data-i18n="build.actions.flash">烧录</button>
+        <button type="button" class="ui-btn" id="ui-build-btn-debug" data-action="build.job.debug" data-i18n="build.actions.debug">调试</button>
+        <button type="button" class="ui-btn" id="ui-build-btn-compile-flash" data-action="build.job.compile-flash" data-i18n="build.actions.compile_flash">编译+烧录</button>
+        <button type="button" class="ui-btn" id="ui-build-btn-compile-flash-debug" data-action="build.job.compile-flash-debug" data-i18n="build.actions.compile_flash_debug">编译+烧录+调试</button>
+        <button type="button" class="ui-btn" id="ui-build-btn-test" data-action="build.job.test" data-i18n="build.actions.test">测试连接</button>
+        <button type="button" class="ui-btn ui-btn--danger" id="ui-build-btn-stop" data-action="build.job.stop" data-i18n="build.actions.stop">停止 / 取消</button>
+      </div>
+      <div class="btn-grid">
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-build-btn-clean" data-action="build.job.clean" data-i18n="build.actions.clean">清理构建目录</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-build-btn-merge" data-action="build.merge.open" data-i18n="build.actions.merge">合并烧录…</button>
+      </div>
+      <p class="panel__hint" data-i18n="build.actions.debugHint">调试：交给 VS Code（F5 源码调试）</p>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-build-btn-shortcuts" data-action="build.shortcuts.open" data-i18n="build.actions.shortcuts">配置快捷键</button>
+    </section>
+  </div>
+</section>
+
+<!-- [勿改] 构建页局部日志面板 / 状态栏备用骨架：
+     应用壳（index.html / preview.html）已在底部统一提供全局日志面板（ui-app-log-* / ui-preview-log-*）
+     与全局状态栏，避免每页重复；本模板保留与旧版构建页一一对应的字段结构（日志分级/工具条/状态条），
+     供 Phase 2 或独立片段页按需启用（不是脚本，不参与运行期渲染）。 -->
+<template id="ui-build-local-panels">
+  <section class="ui-log-panel log-panel-local" id="ui-build-log-panel" data-ui="common.log-panel">
+    <div class="ui-log-panel__toolbar">
+      <span class="ui-log-panel__title" data-i18n="build.log.title">日志</span>
+      <div class="ui-log-panel__actions">
+        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-log-clear" data-action="build.log.clear" data-i18n="common.log.clear">清空</button>
+        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-log-copy-command" data-action="build.log.copy-command" data-i18n="common.log.copyCommand">复制命令</button>
+        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-log-copy-all" data-action="build.log.copy-all" data-i18n="common.log.copyAll">复制日志</button>
+        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-log-open-dir" data-action="build.log.open-dir" data-i18n="common.log.openDir">日志目录</button>
+        <label class="ui-check ui-log-panel__auto" for="ui-build-log-auto">
+          <input class="ui-checkbox" id="ui-build-log-auto" type="checkbox" data-bind="log.auto" checked>
+          <span data-i18n="common.log.autoScroll">自动滚动</span>
+        </label>
+      </div>
+    </div>
+    <div class="ui-log" id="ui-build-log-body" data-ui="common.log" data-bind="log.body" role="log" aria-live="polite" tabindex="0"></div>
+  </section>
+  <footer class="ui-statusbar" id="ui-build-statusbar" data-ui="common.statusbar">
+    <span class="ui-statusbar__text" id="ui-build-status-text" data-bind="status.text" data-i18n="status.ready">就绪</span>
+    <div class="ui-progress ui-statusbar__progress" id="ui-build-progress" data-ui="common.progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="ui-progress__bar" id="ui-build-progress-bar" data-bind="status.progress"></div>
+    </div>
+    <span class="ui-statusbar__count ui-statusbar__count--error" id="ui-build-errors" data-bind="status.errors">
+      <span data-i18n="common.statusbar.errors">错误</span>: <span id="ui-build-error-count" data-bind="status.error-count">0</span>
+    </span>
+    <span class="ui-statusbar__count ui-statusbar__count--warn" id="ui-build-warnings" data-bind="status.warnings">
+      <span data-i18n="common.statusbar.warnings">警告</span>: <span id="ui-build-warning-count" data-bind="status.warning-count">0</span>
+    </span>
+  </footer>
+</template>

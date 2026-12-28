@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "defaultView": "status",
+  "views": {
+    "status": { "labelKey": "preview.tabs.status", "visible": true, "order": 1 },
+    "table": { "labelKey": "preview.tabs.table", "visible": true, "order": 2 },
+    "log": { "labelKey": "preview.tabs.log", "visible": true, "order": 3 },
+    "modal": { "labelKey": "preview.tabs.modal", "visible": true, "order": 4 }
+  },
+  "panels": {
+    "log": { "visible": true, "height": 240 },
+    "statusbar": { "visible": true }
+  },
+  "tables": {
+    "demo-items": {
+      "labelKey": "preview.table.title",
+      "columns": [
+        { "key": "select", "labelKey": "common.table.selectAll", "width": 40, "sortable": false },
+        { "key": "name", "labelKey": "preview.table.name", "width": 220, "sortable": true },
+        { "key": "status", "labelKey": "preview.table.status", "width": 140, "sortable": true },
+        { "key": "detail", "labelKey": "preview.table.detail", "width": 360, "sortable": false }
+      ]
+    }
+  },
+  "shortcuts": {
+    "F2": "preview.shortcut.trigger"
+  }
+}

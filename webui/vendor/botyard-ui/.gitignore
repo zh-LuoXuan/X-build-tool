@@ -1,0 +1,21 @@
+# Python 缓存与测试临时产物
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 快照/发布临时产物（snapshot_ui.py 默认备份根等）
+backups/
+release/
+archive/
+
+# 编辑器与系统临时文件
+.vscode/
+.idea/
+*.tmp
+*.bak
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,11 @@
+<!-- 组件：空状态 empty-state（共享片段，纯结构占位，不含任何业务字段） -->
+<!-- [可改] 图标/标题/说明/操作按钮：可改 data-i18n 文案键，不需要按钮时可删除按钮节点 -->
+<div class="ui-empty" id="ui-common-empty" data-ui="common.empty-state">
+  <svg class="ui-empty__icon" viewBox="0 0 24 24" width="48" height="48" aria-hidden="true" focusable="false">
+    <path d="M4 7h16v12H4z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M4 11h16" fill="none" stroke="currentColor" stroke-width="1.5"/>
+  </svg>
+  <p class="ui-empty__title" data-i18n="common.empty.title">暂无内容</p>
+  <p class="ui-empty__desc" data-i18n="common.empty.desc">可调整筛选条件或添加新的条目。</p>
+  <button type="button" class="ui-btn ui-btn--primary" id="ui-common-empty-action" data-action="demo.empty.add" data-i18n="common.empty.action">添加条目</button>
+</div>

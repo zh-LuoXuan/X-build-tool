@@ -1,0 +1,18 @@
+<!-- 组件：模态 dialog（共享片段，纯结构占位，不含任何业务字段） -->
+<!-- [勿改] 模态框骨架：使用原生 <dialog>，由 ui-core.js 的 openDialog/closeDialog 驱动 -->
+<!-- [可改] 标题/正文/按钮文案（data-i18n 键）；如需自定义内容可替换 body 内部结构 -->
+<dialog class="ui-dialog" id="ui-common-dialog" data-ui="common.dialog" aria-labelledby="ui-common-dialog-title">
+  <form method="dialog" class="ui-dialog__form">
+    <header class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="ui-common-dialog-title" data-i18n="common.dialog.title">确认操作</h2>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-common-dialog-close" data-action="demo.dialog.close" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+    </header>
+    <div class="ui-dialog__body" id="ui-common-dialog-body">
+      <p data-i18n="common.dialog.message">这里是对话框内容占位。</p>
+    </div>
+    <footer class="ui-dialog__footer">
+      <button type="button" class="ui-btn ui-btn--secondary" id="ui-common-dialog-cancel" data-action="demo.dialog.close" data-i18n="common.dialog.cancel">取消</button>
+      <button type="button" class="ui-btn ui-btn--primary" id="ui-common-dialog-confirm" data-action="demo.dialog.confirm" data-i18n="common.dialog.confirm">确定</button>
+    </footer>
+  </form>
+</dialog>

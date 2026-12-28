@@ -1,0 +1,144 @@
+/* ==========================================================================
+   Botyard UI Common - 设计令牌与主题（tokens/theme.css）
+   --------------------------------------------------------------------------
+   适用范围：
+     - build-gui（webui/）与 EtherCAT Master GUI（Master/ui/）共用的静态 UI 共享包
+     - 只定义 CSS 变量，不写组件选择器、不写业务样式
+
+   硬规则：
+     1. 本文件是共享包中唯一允许出现颜色字面量（#hex / rgb() / hsl() 等）的 CSS 文件；
+     2. 其余 CSS（components.css、各工具自己的 *.css）只能通过 var(--color-*) 引用颜色；
+     3. 布局宽高 / 列宽等尺寸不要放这里，放到各工具自己的 layout.css 或 ui.config.json；
+     4. 修改令牌属于共享变更，需按 README / docs/BOTYARD-WEB-UI-SPEC.md 的评审流程同步两工具。
+
+   默认值对齐 build-gui 现有 tk 调色板（buildgui/ui.py:105-110）与日志配色
+   （buildgui/ui.py:406-423），保证 HTML 版与旧版视觉连续。
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* --- 基础颜色：对齐 build-gui palette --- */
+  --color-bg: #eef1f6;            /* ui.py:106 palette.bg */
+  --color-card: #ffffff;          /* ui.py:106 palette.card */
+  --color-border: #c3cad6;        /* ui.py:106 palette.border */
+  --color-text: #111827;          /* ui.py:106 palette.text */
+  --color-muted: #4b5563;         /* ui.py:106 palette.muted */
+  --color-accent: #1d4ed8;        /* ui.py:106 palette.accent */
+  --color-accent-dark: #1e40af;   /* ui.py:108 palette.accent_dark */
+  --color-hover: #dfe8ff;         /* ui.py:108 palette.hover */
+  --color-tab: #e3e8f1;           /* ui.py:109 palette.tab */
+
+  /* --- 派生语义色（共享组件使用；各工具可按需覆盖） --- */
+  --color-accent-text: #ffffff;       /* 强调色底上的文字 */
+  --color-surface-alt: #f7f9fc;       /* 表头 / 次级面板底色 */
+  --color-border-strong: #9aa6b8;     /* 悬停/强调边框 */
+  --color-focus-ring: rgba(29, 78, 216, 0.35);
+  --color-overlay: rgba(17, 24, 39, 0.45);   /* 模态遮罩 */
+  --color-shadow: rgba(17, 24, 39, 0.16);
+  --color-transparent: rgba(255, 255, 255, 0);
+  --color-danger: #b91c1c;
+  --color-danger-dark: #991b1b;
+  --color-danger-bg: #fee2e2;
+  --color-warn: #b45309;
+  --color-warn-bg: #fef3c7;
+  --color-ok: #15803d;
+  --color-ok-bg: #dcfce7;
+  --color-info: #1d4ed8;
+  --color-info-bg: #dbeafe;
+
+  /* --- 日志面板配色：对齐 ui.py:406-423 --- */
+  --color-log-bg: #111111;        /* ui.py:407 background="#111" */
+  --color-log-text: #dddddd;      /* ui.py:407 foreground="#ddd" */
+  --color-log-err: #ff6b6b;       /* ui.py:417 tag err */
+  --color-log-warn: #ffb454;      /* ui.py:418 tag warn */
+  --color-log-ok: #7ee787;        /* ui.py:419 tag ok */
+  --color-log-cmd: #79c0ff;       /* ui.py:420 tag cmd */
+  --color-log-info: #a8b3c4;      /* ui.py:421 tag info */
+  --color-log-out: #dddddd;       /* ui.py:422 tag out */
+  --color-log-time: #8b949e;      /* 日志时间戳（共享包补充） */
+
+  /* --- 字体栈：只使用本机系统字体，不引入外部字体 --- */
+  --font-ui: "Microsoft YaHei UI", "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
+  --font-mono: Consolas, "Cascadia Mono", "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+
+  /* --- 字号与行高 --- */
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 20px;
+  --font-size-log: 13px;
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.5;
+
+  /* --- 圆角 --- */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* --- 间距 --- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  /* --- 控件高度 --- */
+  --control-height-sm: 26px;
+  --control-height: 32px;
+  --control-height-lg: 38px;
+
+  /* --- 阴影 --- */
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.08);
+  --shadow-md: 0 4px 12px rgba(17, 24, 39, 0.14);
+  --shadow-lg: 0 12px 32px rgba(17, 24, 39, 0.22);
+}
+
+/* --------------------------------------------------------------------------
+   深色主题示例：在 <html> 或 <body> 上设置 data-theme="dark" 即可整体切换。
+   两工具如需自己的深色配色，可在各自 UI 目录的覆盖 CSS 里重新定义同名变量，
+   不要修改本文件的结构。示例值仅作参考，不强制两工具使用。
+   -------------------------------------------------------------------------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #0f172a;
+  --color-card: #111827;
+  --color-border: #334155;
+  --color-text: #e5e7eb;
+  --color-muted: #94a3b8;
+  --color-accent: #60a5fa;
+  --color-accent-dark: #3b82f6;
+  --color-hover: #1e293b;
+  --color-tab: #1e293b;
+
+  --color-accent-text: #0b1220;
+  --color-surface-alt: #172033;
+  --color-border-strong: #475569;
+  --color-focus-ring: rgba(96, 165, 250, 0.45);
+  --color-overlay: rgba(2, 6, 23, 0.65);
+  --color-shadow: rgba(2, 6, 23, 0.55);
+  --color-transparent: rgba(0, 0, 0, 0);
+  --color-danger: #f87171;
+  --color-danger-dark: #ef4444;
+  --color-danger-bg: #3b1d1d;
+  --color-warn: #fbbf24;
+  --color-warn-bg: #3a2e12;
+  --color-ok: #4ade80;
+  --color-ok-bg: #143322;
+  --color-info: #60a5fa;
+  --color-info-bg: #172554;
+
+  --color-log-bg: #0a0a0a;
+  --color-log-text: #e5e7eb;
+  --color-log-err: #ff7b7b;
+  --color-log-warn: #ffc266;
+  --color-log-ok: #7ee787;
+  --color-log-cmd: #79c0ff;
+  --color-log-info: #a8b3c4;
+  --color-log-out: #e5e7eb;
+  --color-log-time: #8b949e;
+}

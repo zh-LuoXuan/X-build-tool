@@ -1,0 +1,35 @@
+<!-- 组件：按钮 / 输入框 / 下拉 / 复选（共享片段，纯结构占位，不含任何业务字段） -->
+<!-- [可改] 表单控件增删与文案（data-i18n 键）；勿改 id/data-action 锚点；样式见 components.css -->
+<section class="ui-form" id="ui-common-form-demo" data-ui="common.form">
+  <div class="ui-field">
+    <label class="ui-field__label" for="ui-common-input-name" data-i18n="common.form.name">名称</label>
+    <input class="ui-input" id="ui-common-input-name" type="text" autocomplete="off" data-i18n-placeholder="common.form.namePlaceholder" placeholder="请输入名称">
+  </div>
+
+  <div class="ui-field">
+    <label class="ui-field__label" for="ui-common-select-mode" data-i18n="common.form.mode">模式</label>
+    <select class="ui-select" id="ui-common-select-mode">
+      <option value="a" data-i18n="common.form.modeA">模式一</option>
+      <option value="b" data-i18n="common.form.modeB">模式二</option>
+    </select>
+  </div>
+
+  <label class="ui-check" for="ui-common-check-option">
+    <input class="ui-checkbox" id="ui-common-check-option" type="checkbox" checked>
+    <span data-i18n="common.form.option">启用示例选项</span>
+  </label>
+
+  <div class="ui-field">
+    <label class="ui-field__label" for="ui-common-textarea-notes" data-i18n="common.form.notes">备注</label>
+    <textarea class="ui-textarea" id="ui-common-textarea-notes" rows="2" data-i18n-placeholder="common.form.notesPlaceholder" placeholder="可选备注"></textarea>
+  </div>
+
+  <!-- [可改] 操作按钮组：data-action 实际动作名由各工具注册 -->
+  <div class="ui-btn-row">
+    <button type="button" class="ui-btn ui-btn--primary" id="ui-common-btn-primary" data-action="demo.primary" data-i18n="common.form.primary">主要操作</button>
+    <button type="button" class="ui-btn ui-btn--secondary" id="ui-common-btn-secondary" data-action="demo.secondary" data-i18n="common.form.secondary">次要操作</button>
+    <button type="button" class="ui-btn ui-btn--danger" id="ui-common-btn-danger" data-action="demo.danger" data-i18n="common.form.danger">危险操作</button>
+    <button type="button" class="ui-btn ui-btn--ghost" id="ui-common-btn-ghost" data-action="demo.ghost" data-i18n="common.form.ghost">幽灵按钮</button>
+    <button type="button" class="ui-btn ui-btn--primary" id="ui-common-btn-disabled" disabled data-i18n="common.form.disabled">禁用按钮</button>
+  </div>
+</section>

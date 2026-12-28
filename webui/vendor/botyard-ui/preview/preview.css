@@ -1,0 +1,80 @@
+/* ==========================================================================
+   Botyard UI Common - 离线预览页布局（preview/preview.css）
+   --------------------------------------------------------------------------
+   只放预览页自身布局样式，颜色一律引用 tokens/theme.css 变量，禁止颜色字面量。
+   共享组件样式在 components/components.css，预览页不重复定义组件外观。
+   ========================================================================== */
+
+.preview-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--color-bg);
+}
+
+.preview-header {
+  flex: 0 0 auto;
+}
+
+.preview-main {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.preview-tabpanels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.preview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.preview-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.preview-section-head {
+  justify-content: space-between;
+}
+
+.preview-section-head .ui-card__title {
+  margin: 0;
+}
+
+.preview-actions {
+  margin-top: var(--space-1);
+}
+
+.preview-form {
+  max-width: 520px;
+}
+
+.preview-selected {
+  font-size: var(--font-size-sm);
+}
+
+.preview-statusbar {
+  flex: 0 0 auto;
+  position: sticky;
+  bottom: 0;
+}
+
+.preview-tabpanels .ui-table-wrap {
+  min-height: 180px;
+}
+
+.preview-tabpanels .ui-table-wrap > .ui-empty {
+  min-height: 180px;
+}

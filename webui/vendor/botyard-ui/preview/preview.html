@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Botyard UI Common - 离线预览</title>
+  <!-- [勿改] 共享资源引用：可直接双击以 file:// 打开，不依赖服务器；vendor 到工具后改为相对路径 -->
+  <link rel="stylesheet" href="../tokens/theme.css">
+  <link rel="stylesheet" href="../components/components.css">
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body class="preview-body">
+  <!-- [可改] 顶栏标题/副标题文案（data-i18n 键）；勿改 id/data-ui 锚点 -->
+  <header class="ui-header preview-header" data-ui="common.header">
+    <div class="ui-header__brand">
+      <span class="ui-header__title" id="ui-preview-title" data-i18n="preview.title">Botyard UI Common 离线预览</span>
+      <span class="ui-header__subtitle" id="ui-preview-subtitle" data-i18n="preview.subtitle">纯静态组件预览：无后端、无网络、无构建</span>
+    </div>
+    <!-- [可改] 顶栏按钮：可增删；data-action 需在 mock.js 中注册 -->
+    <div class="ui-header__actions">
+      <button type="button" class="ui-btn ui-btn--ghost" id="ui-preview-theme-toggle" data-action="preview.theme.toggle" data-i18n="preview.theme.toDark">切换深色主题</button>
+    </div>
+  </header>
+
+  <main class="preview-main">
+    <!-- [可改] 标签页导航（示例数据：导航场景）；文本来自 preview/labels.zh-CN.json -->
+    <nav class="ui-tabs" id="ui-preview-tabs" data-ui="common.tabs" role="tablist" aria-label="预览分区">
+      <button type="button" class="ui-tab is-active" id="ui-preview-tab-status" role="tab" aria-selected="true" aria-controls="ui-preview-panel-status" data-action="preview.tab.select" data-tab="status" data-i18n="preview.tabs.status">状态条</button>
+      <button type="button" class="ui-tab" id="ui-preview-tab-table" role="tab" aria-selected="false" aria-controls="ui-preview-panel-table" data-action="preview.tab.select" data-tab="table" data-i18n="preview.tabs.table">表格</button>
+      <button type="button" class="ui-tab" id="ui-preview-tab-log" role="tab" aria-selected="false" aria-controls="ui-preview-panel-log" data-action="preview.tab.select" data-tab="log" data-i18n="preview.tabs.log">日志</button>
+      <button type="button" class="ui-tab" id="ui-preview-tab-modal" role="tab" aria-selected="false" aria-controls="ui-preview-panel-modal" data-action="preview.tab.select" data-tab="modal" data-i18n="preview.tabs.modal">模态与提示</button>
+    </nav>
+
+    <div class="ui-tabpanels preview-tabpanels">
+      <!-- 状态场景：状态条、进度条、按钮/输入框/下拉/复选 -->
+      <section class="ui-tabpanel preview-panel" id="ui-preview-panel-status" role="tabpanel" aria-labelledby="ui-preview-tab-status" data-view="status">
+        <div class="ui-card preview-section">
+          <h2 class="ui-card__title" data-i18n="preview.status.title">状态条与进度</h2>
+          <p class="ui-card__body" data-i18n="preview.status.desc">底部状态条会随操作变化：进度、状态文字与错误/警告计数。</p>
+          <div class="ui-btn-row preview-actions">
+            <button type="button" class="ui-btn ui-btn--primary" id="ui-preview-btn-run" data-action="preview.status.run" data-i18n="preview.status.run">开始进度演示</button>
+            <button type="button" class="ui-btn ui-btn--secondary" id="ui-preview-btn-indeterminate" data-action="preview.status.indeterminate" data-i18n="preview.status.indeterminate">切换不确定进度</button>
+            <button type="button" class="ui-btn ui-btn--secondary" id="ui-preview-btn-count" data-action="preview.status.count" data-i18n="preview.status.addError">增加错误/警告计数</button>
+            <button type="button" class="ui-btn ui-btn--ghost" id="ui-preview-btn-reset" data-action="preview.status.reset" data-i18n="preview.status.reset">重置状态</button>
+          </div>
+        </div>
+
+        <div class="ui-card preview-section">
+          <h2 class="ui-card__title" data-i18n="preview.controls.title">按钮 / 输入框 / 下拉 / 复选</h2>
+          <div class="ui-form preview-form">
+            <div class="ui-field">
+              <label class="ui-field__label" for="ui-preview-input-name" data-i18n="preview.controls.name">名称</label>
+              <input class="ui-input" id="ui-preview-input-name" type="text" autocomplete="off" data-i18n-placeholder="preview.controls.namePlaceholder" placeholder="请输入名称">
+            </div>
+            <div class="ui-field">
+              <label class="ui-field__label" for="ui-preview-select-mode" data-i18n="preview.controls.mode">模式</label>
+              <select class="ui-select" id="ui-preview-select-mode">
+                <option value="a" data-i18n="preview.controls.modeA">模式一</option>
+                <option value="b" data-i18n="preview.controls.modeB">模式二</option>
+              </select>
+            </div>
+            <label class="ui-check" for="ui-preview-check-option">
+              <input class="ui-checkbox" id="ui-preview-check-option" type="checkbox" checked>
+              <span data-i18n="preview.controls.option">启用示例选项</span>
+            </label>
+            <div class="ui-btn-row">
+              <button type="button" class="ui-btn ui-btn--primary" id="ui-preview-btn-primary" data-action="preview.controls.primary" data-i18n="preview.controls.primary">主要操作</button>
+              <button type="button" class="ui-btn ui-btn--secondary" id="ui-preview-btn-secondary" data-action="preview.controls.secondary" data-i18n="preview.controls.secondary">次要操作</button>
+              <button type="button" class="ui-btn ui-btn--danger" id="ui-preview-btn-danger" data-action="preview.controls.danger" data-i18n="preview.controls.danger">危险操作</button>
+              <button type="button" class="ui-btn ui-btn--ghost" id="ui-preview-btn-ghost" data-action="preview.controls.ghost" data-i18n="preview.controls.ghost">幽灵按钮</button>
+              <button type="button" class="ui-btn ui-btn--primary" id="ui-preview-btn-disabled" disabled data-i18n="preview.controls.disabled">禁用按钮</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 表格场景：多选、排序、空状态 -->
+      <section class="ui-tabpanel preview-panel" id="ui-preview-panel-table" role="tabpanel" aria-labelledby="ui-preview-tab-table" data-view="table" hidden>
+        <div class="ui-card preview-section">
+          <div class="ui-toolbar preview-section-head">
+            <h2 class="ui-card__title" data-i18n="preview.table.title">表格场景</h2>
+            <span class="ui-spacer"></span>
+            <span class="ui-muted preview-selected" id="ui-preview-table-selected"><span data-i18n="preview.table.selectedLabel">已选行数</span>: <span id="ui-preview-selected-count">0</span></span>
+          </div>
+          <p class="ui-card__body" data-i18n="preview.table.desc">支持多选、排序、空状态；示例数据为中性占位，不含任何业务字段。</p>
+          <div class="ui-toolbar preview-actions">
+            <button type="button" class="ui-btn ui-btn--secondary" id="ui-preview-btn-clear-rows" data-action="preview.table.clear" data-i18n="preview.table.clear">清空数据（空状态）</button>
+            <button type="button" class="ui-btn ui-btn--primary" id="ui-preview-btn-restore-rows" data-action="preview.table.restore" data-i18n="preview.table.restore">恢复示例数据</button>
+          </div>
+          <div class="ui-table-wrap" id="ui-preview-table-wrap" data-ui="common.table">
+            <table class="ui-table" id="ui-preview-table" data-list="demo-items">
+              <thead>
+                <tr>
+                  <th class="ui-table__select" data-column="select" scope="col">
+                    <input type="checkbox" class="ui-checkbox" id="ui-preview-table-select-all" data-action="preview.table.select-all" data-i18n-aria-label="common.table.selectAll" aria-label="全选">
+                  </th>
+                  <th data-column="name" scope="col" aria-sort="none">
+                    <button type="button" class="ui-table__sort" id="ui-preview-table-sort-name" data-action="preview.table.sort" data-sort-key="name" data-i18n="preview.table.name">名称</button>
+                  </th>
+                  <th data-column="status" scope="col" aria-sort="none">
+                    <button type="button" class="ui-table__sort" id="ui-preview-table-sort-status" data-action="preview.table.sort" data-sort-key="status" data-i18n="preview.table.status">状态</button>
+                  </th>
+                  <th data-column="detail" scope="col">
+                    <span data-i18n="preview.table.detail">详情</span>
+                  </th>
+                </tr>
+              </thead>
+              <!-- [勿改] tbody 由 mock.js 渲染；行内 data-column 与表头一致 -->
+              <tbody id="ui-preview-table-body"></tbody>
+            </table>
+            <div class="ui-empty" id="ui-preview-empty" data-ui="common.empty-state" hidden>
+              <p class="ui-empty__title" data-i18n="preview.table.emptyTitle">暂无示例数据</p>
+              <p class="ui-empty__desc" data-i18n="preview.table.emptyDesc">点击“恢复示例数据”重新加载。</p>
+              <button type="button" class="ui-btn ui-btn--primary" id="ui-preview-btn-empty-restore" data-action="preview.table.restore" data-i18n="preview.table.emptyAction">恢复示例数据</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 日志场景：分级日志、复制、清空、自动滚动 -->
+      <section class="ui-tabpanel preview-panel" id="ui-preview-panel-log" role="tabpanel" aria-labelledby="ui-preview-tab-log" data-view="log" hidden>
+        <div class="ui-card preview-section">
+          <h2 class="ui-card__title" data-i18n="preview.log.title">日志场景</h2>
+          <p class="ui-card__body" data-i18n="preview.log.desc">分级日志、复制命令/日志、清空、自动滚动；点击诊断行会触发示例动作。</p>
+          <div class="ui-btn-row preview-actions">
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" id="ui-preview-log-add-info" data-action="preview.log.add-info" data-i18n="preview.log.addInfo">追加信息</button>
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" id="ui-preview-log-add-cmd" data-action="preview.log.add-cmd" data-i18n="preview.log.addCmd">追加命令</button>
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" id="ui-preview-log-add-ok" data-action="preview.log.add-ok" data-i18n="preview.log.addOk">追加成功</button>
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" id="ui-preview-log-add-warn" data-action="preview.log.add-warn" data-i18n="preview.log.addWarn">追加警告</button>
+            <button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" id="ui-preview-log-add-err" data-action="preview.log.add-error" data-i18n="preview.log.addError">追加错误</button>
+          </div>
+          <section class="ui-log-panel" id="ui-preview-log-panel" data-ui="common.log-panel">
+            <div class="ui-log-panel__toolbar">
+              <span class="ui-log-panel__title" data-i18n="common.log.title">日志</span>
+              <div class="ui-log-panel__actions">
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-preview-log-copy-cmd" data-action="preview.log.copy-command" data-i18n="common.log.copyCommand">复制命令</button>
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-preview-log-copy-all" data-action="preview.log.copy-all" data-i18n="common.log.copyAll">复制日志</button>
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-preview-log-clear" data-action="preview.log.clear" data-i18n="common.log.clear">清空</button>
+                <label class="ui-check ui-log-panel__auto" for="ui-preview-log-auto">
+                  <input class="ui-checkbox" id="ui-preview-log-auto" type="checkbox" checked>
+                  <span data-i18n="common.log.autoScroll">自动滚动</span>
+                </label>
+              </div>
+            </div>
+            <div class="ui-log" id="ui-preview-log-body" data-ui="common.log" role="log" aria-live="polite" tabindex="0"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- 模态与提示场景：dialog、toast、快捷键 -->
+      <section class="ui-tabpanel preview-panel" id="ui-preview-panel-modal" role="tabpanel" aria-labelledby="ui-preview-tab-modal" data-view="modal" hidden>
+        <div class="ui-card preview-section">
+          <h2 class="ui-card__title" data-i18n="preview.modal.title">模态框与提示</h2>
+          <p class="ui-card__body" data-i18n="preview.modal.desc">原生 dialog 模态框与 Toast 提示，均由纯前端演示数据驱动。</p>
+          <div class="ui-btn-row preview-actions">
+            <button type="button" class="ui-btn ui-btn--primary" id="ui-preview-dialog-open" data-action="preview.dialog.open" data-i18n="preview.dialog.open">打开对话框</button>
+          </div>
+        </div>
+
+        <div class="ui-card preview-section">
+          <h2 class="ui-card__title" data-i18n="preview.toast.title">提示 / Toast</h2>
+          <div class="ui-btn-row preview-actions">
+            <button type="button" class="ui-btn ui-btn--secondary" id="ui-preview-toast-info" data-action="preview.toast.info" data-i18n="preview.toast.info">信息提示</button>
+            <button type="button" class="ui-btn ui-btn--secondary" id="ui-preview-toast-success" data-action="preview.toast.success" data-i18n="preview.toast.success">成功提示</button>
+            <button type="button" class="ui-btn ui-btn--secondary" id="ui-preview-toast-warn" data-action="preview.toast.warn" data-i18n="preview.toast.warn">警告提示</button>
+            <button type="button" class="ui-btn ui-btn--secondary" id="ui-preview-toast-error" data-action="preview.toast.error" data-i18n="preview.toast.error">错误提示</button>
+          </div>
+        </div>
+
+        <div class="ui-card preview-section">
+          <h2 class="ui-card__title" data-i18n="preview.shortcut.title">快捷键</h2>
+          <p class="ui-card__body" data-i18n="preview.shortcut.hint">按 F2 触发示例提示（快捷键仅在非输入控件聚焦时生效）。</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- [勿改] 底部状态条：mock.js 通过 id 更新文字/进度/计数 -->
+  <footer class="ui-statusbar preview-statusbar" id="ui-preview-statusbar" data-ui="common.statusbar">
+    <span class="ui-statusbar__text" id="ui-preview-status-text" data-bind="status.text" data-i18n="preview.status.ready">就绪</span>
+    <div class="ui-progress ui-statusbar__progress" id="ui-preview-progress" data-ui="common.progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="ui-progress__bar" id="ui-preview-progress-bar" data-bind="status.progress"></div>
+    </div>
+    <span class="ui-statusbar__count ui-statusbar__count--error" id="ui-preview-errors" data-bind="status.errors">
+      <span data-i18n="common.statusbar.errors">错误</span>: <span id="ui-preview-error-count">0</span>
+    </span>
+    <span class="ui-statusbar__count ui-statusbar__count--warn" id="ui-preview-warnings" data-bind="status.warnings">
+      <span data-i18n="common.statusbar.warnings">警告</span>: <span id="ui-preview-warning-count">0</span>
+    </span>
+  </footer>
+
+  <!-- [可改] 模态框内容：可改文案 data-i18n 键；勿改 dialog/id/data-action 结构 -->
+  <dialog class="ui-dialog" id="ui-preview-dialog" data-ui="common.dialog" aria-labelledby="ui-preview-dialog-title">
+    <form method="dialog" class="ui-dialog__form">
+      <header class="ui-dialog__header">
+        <h2 class="ui-dialog__title" id="ui-preview-dialog-title" data-i18n="preview.dialog.title">示例确认对话框</h2>
+        <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-preview-dialog-close" data-action="preview.dialog.close" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+      </header>
+      <div class="ui-dialog__body" id="ui-preview-dialog-body">
+        <p data-i18n="preview.dialog.message">这是一个纯静态预览对话框，不涉及任何业务逻辑。</p>
+      </div>
+      <footer class="ui-dialog__footer">
+        <button type="button" class="ui-btn ui-btn--secondary" id="ui-preview-dialog-cancel" data-action="preview.dialog.close" data-i18n="preview.dialog.cancel">取消</button>
+        <button type="button" class="ui-btn ui-btn--primary" id="ui-preview-dialog-confirm" data-action="preview.dialog.confirm" data-i18n="preview.dialog.confirm">确定</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- [勿改] Toast 容器：由 BotyardUI.toast() 动态插入提示 -->
+  <div class="ui-toast-stack" id="ui-preview-toasts" data-ui="common.toast.stack" role="region" data-i18n-aria-label="common.toast.region" aria-label="通知"></div>
+
+  <!-- 经典脚本（非 ES module）：file:// 直接打开即可运行，无 fetch / localStorage 依赖 -->
+  <script src="../js/ui-core.js"></script>
+  <script src="mock.js"></script>
+</body>
+</html>

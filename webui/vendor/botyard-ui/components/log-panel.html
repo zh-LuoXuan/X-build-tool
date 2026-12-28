@@ -1,0 +1,26 @@
+<!-- 组件：日志面板 log-panel（共享片段，纯结构占位，不含任何业务字段） -->
+<!-- [勿改] 日志级别类名固定：.log-err/.log-warn/.log-ok/.log-cmd/.log-info/.log-out；日志文本由各工具 JS 写入 -->
+<section class="ui-log-panel" id="ui-common-log-panel" data-ui="common.log-panel">
+  <div class="ui-log-panel__toolbar">
+    <span class="ui-log-panel__title" data-i18n="common.log.title">日志</span>
+    <!-- [可改] 工具按钮：实际动作名由各工具注册；复制/清空等行为由工具 JS 实现 -->
+    <div class="ui-log-panel__actions">
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-common-log-copy-cmd" data-action="demo.log.copy-command" data-i18n="common.log.copyCommand">复制命令</button>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-common-log-copy-all" data-action="demo.log.copy-all" data-i18n="common.log.copyAll">复制日志</button>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-common-log-clear" data-action="demo.log.clear" data-i18n="common.log.clear">清空</button>
+      <label class="ui-check ui-log-panel__auto" for="ui-common-log-auto-scroll">
+        <input class="ui-checkbox" id="ui-common-log-auto-scroll" type="checkbox" checked>
+        <span data-i18n="common.log.autoScroll">自动滚动</span>
+      </label>
+    </div>
+  </div>
+  <div class="ui-log" id="ui-common-log-body" data-ui="common.log" role="log" aria-live="polite" tabindex="0">
+    <div class="log-line log-info"><span class="log-time">00:00:00</span><span class="log-text">示例信息日志</span></div>
+    <div class="log-line log-cmd"><span class="log-time">00:00:01</span><span class="log-text">示例命令</span></div>
+    <div class="log-line log-out"><span class="log-time">00:00:02</span><span class="log-text">示例输出</span></div>
+    <div class="log-line log-ok"><span class="log-time">00:00:03</span><span class="log-text">示例成功日志</span></div>
+    <div class="log-line log-warn"><span class="log-time">00:00:04</span><span class="log-text">示例警告日志</span></div>
+    <div class="log-line log-err"><span class="log-time">00:00:05</span><span class="log-text">示例错误日志</span></div>
+    <div class="log-line log-info"><span class="log-time">00:00:06</span><span class="log-text"><span class="log-diag" id="ui-common-log-diag" role="button" tabindex="0" data-action="demo.log.open-diagnostic">示例诊断行（可点击）</span></span></div>
+  </div>
+</section>

@@ -1,0 +1,107 @@
+<!-- ==========================================================================
+     模态片段：产物管理（webui/dialogs/artifacts.html，bin / hex）
+     --------------------------------------------------------------------------
+     - 范围/刷新/类型/显示 metadata/包含非 bin/复选框模式/已选计数、目录树、列表
+       （data-list="artifacts"：select/name/size/modified/variant/profile）、预览区、
+       查看/打开/打开所在目录/复制/剪切/粘贴/删除/重命名/系统复制/系统粘贴/粘贴到…/
+       导出到…/复制路径/全选当前/清空选择；
+     - HTML 片段（不含 <script>）；Phase 1 只做静态骨架与占位交互。
+     - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
+     ========================================================================== -->
+
+<dialog class="ui-dialog ui-dialog--wide" id="ui-dlg-artifacts" data-ui="common.dialog" aria-labelledby="ui-dlg-artifacts-title">
+  <form method="dialog" class="ui-dialog__form">
+    <header class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="ui-dlg-artifacts-title" data-i18n="artifacts.title">管理产物（bin / hex）</h2>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-artifacts-close-x" data-action="app.dialog.close" data-dialog="ui-dlg-artifacts" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+    </header>
+    <div class="ui-dialog__body">
+      <div class="dialog-form-stack">
+        <!-- [可改] 过滤与范围工具条 -->
+        <div class="ui-toolbar" id="ui-artifacts-toolbar">
+          <label class="ui-field__label" for="ui-artifacts-scope-select" data-i18n="artifacts.scope.label">范围</label>
+          <select class="ui-select" id="ui-artifacts-scope-select" data-bind="artifacts.scope">
+            <option value="auto" data-i18n="artifacts.scope.auto">扫描范围（自动）</option>
+            <option value="current" data-i18n="artifacts.scope.current">当前产品</option>
+            <option value="all" data-i18n="artifacts.scope.all">全部产品</option>
+            <option value="browse" data-i18n="artifacts.scope.browse">浏览目录…</option>
+          </select>
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-refresh" data-action="artifacts.refresh" data-i18n="artifacts.refresh">刷新</button>
+          <label class="ui-field__label" for="ui-artifacts-type-select" data-i18n="artifacts.type.label">类型</label>
+          <select class="ui-select" id="ui-artifacts-type-select" data-bind="artifacts.type">
+            <option value="bin" data-i18n="artifacts.type.bin">bin</option>
+            <option value="hex" data-i18n="artifacts.type.hex">hex</option>
+            <option value="all" data-i18n="artifacts.type.all">全部</option>
+          </select>
+          <label class="ui-check" for="ui-artifacts-show-metadata">
+            <input class="ui-checkbox" id="ui-artifacts-show-metadata" type="checkbox" data-bind="artifacts.showMetadata">
+            <span data-i18n="artifacts.showMetadata">显示 metadata</span>
+          </label>
+          <label class="ui-check" for="ui-artifacts-include-nonbin">
+            <input class="ui-checkbox" id="ui-artifacts-include-nonbin" type="checkbox" data-bind="artifacts.includeNonBin">
+            <span data-i18n="artifacts.includeNonBin">包含非 bin 目录</span>
+          </label>
+          <label class="ui-check" for="ui-artifacts-checkbox-mode">
+            <input class="ui-checkbox" id="ui-artifacts-checkbox-mode" type="checkbox" data-bind="artifacts.checkboxMode">
+            <span data-i18n="artifacts.checkboxMode">复选框</span>
+          </label>
+          <span class="ui-spacer"></span>
+          <span class="ui-muted" id="ui-artifacts-selected-count" data-bind="artifacts.selected">已选 0 个（0 个目录）</span>
+        </div>
+
+        <div class="dialog-split" id="ui-artifacts-split">
+          <!-- [勿改] 左侧目录树（按产品分组 / 其他；节点由 app.js 渲染） -->
+          <div class="dialog-column" id="ui-artifacts-tree-panel" data-ui="artifacts.panel.tree">
+            <h3 class="section-title" data-i18n="artifacts.tree.title">目录</h3>
+            <ul class="artifact-tree" id="ui-artifacts-tree" data-ui="artifacts.tree" data-bind="artifacts.tree"></ul>
+            <p class="panel__hint" id="ui-artifacts-tree-empty" data-i18n="artifacts.tree.empty" hidden>暂无目录</p>
+          </div>
+          <!-- [勿改] 右侧列表：data-list="artifacts" 与 config tables.artifacts 列一致 -->
+          <div class="dialog-column" id="ui-artifacts-list-panel" data-ui="artifacts.panel.list">
+            <div class="ui-table-wrap dialog-table-wrap" data-ui="common.table">
+              <table class="ui-table" id="ui-artifacts-table" data-list="artifacts">
+                <thead>
+                  <tr>
+                    <th class="ui-table__select" data-column="select" scope="col"><span data-i18n="table.artifacts.select">选</span></th>
+                    <th data-column="name" scope="col"><span data-i18n="table.artifacts.name">名称</span></th>
+                    <th data-column="size" scope="col"><span data-i18n="table.artifacts.size">大小</span></th>
+                    <th data-column="modified" scope="col"><span data-i18n="table.artifacts.modified">修改时间</span></th>
+                    <th data-column="variant" scope="col"><span data-i18n="table.artifacts.variant">变体</span></th>
+                    <th data-column="profile" scope="col"><span data-i18n="table.artifacts.profile">档位</span></th>
+                  </tr>
+                </thead>
+                <tbody id="ui-artifacts-body" data-bind="artifacts.body"></tbody>
+              </table>
+            </div>
+            <p class="panel__hint" id="ui-artifacts-empty" data-i18n="artifacts.list.empty" hidden>暂无产物</p>
+            <!-- [可改] 预览区（hex / 文本由 Phase 2 的 /api/artifacts/preview 填充） -->
+            <h3 class="section-title" data-i18n="artifacts.preview.title">预览</h3>
+            <pre class="dialog-preview" id="ui-artifacts-preview" data-ui="artifacts.preview" data-bind="artifacts.preview" data-i18n="artifacts.preview.empty">选择文件后点击「查看」预览 hex / 文本（Phase 2 接入）。</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="ui-dialog__footer">
+      <!-- [可改] 产物操作按钮组：静态骨架覆盖现有全部按钮，Phase 2 绑定后端 -->
+      <div class="dialog-buttons dialog-buttons--footer" id="ui-artifacts-actions">
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-view" data-action="artifacts.view" data-i18n="artifacts.view">查看</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-open" data-action="artifacts.open" data-i18n="artifacts.open">打开</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-open-folder" data-action="artifacts.open-folder" data-i18n="artifacts.openFolder">打开所在目录</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-copy" data-action="artifacts.copy" data-i18n="artifacts.copy">复制</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-cut" data-action="artifacts.cut" data-i18n="artifacts.cut">剪切</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-paste" data-action="artifacts.paste" data-i18n="artifacts.paste">粘贴</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-delete" data-action="artifacts.delete" data-i18n="artifacts.delete">删除</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-rename" data-action="artifacts.rename" data-i18n="artifacts.rename">重命名</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-system-copy" data-action="artifacts.system-copy" data-i18n="artifacts.systemCopy">系统复制</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-system-paste" data-action="artifacts.system-paste" data-i18n="artifacts.systemPaste">系统粘贴</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-paste-to" data-action="artifacts.paste-to" data-i18n="artifacts.pasteTo">粘贴到…</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-export-to" data-action="artifacts.export-to" data-i18n="artifacts.exportTo">导出到…</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-copy-path" data-action="artifacts.copy-path" data-i18n="artifacts.copyPath">复制路径</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-select-all" data-action="artifacts.select-all" data-i18n="artifacts.selectAll">全选当前</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-clear-select" data-action="artifacts.clear-select" data-i18n="artifacts.clearSelect">清空选择</button>
+      </div>
+      <span class="ui-spacer"></span>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-close" data-action="app.dialog.close" data-dialog="ui-dlg-artifacts" data-i18n="artifacts.close">关闭</button>
+    </footer>
+  </form>
+</dialog>

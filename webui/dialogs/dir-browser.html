@@ -1,0 +1,41 @@
+<!-- ==========================================================================
+     模态片段：通用目录浏览器（webui/dialogs/dir-browser.html）
+     --------------------------------------------------------------------------
+     - 盘符下拉 / 上一级 / 路径输入 + 转到 / 子目录列表（多选骨架）/ 添加选中目录 /
+       添加当前目录 / 取消；供「添加工程…」「投递根目录」「CMake 添加目录/文件」
+       「产物粘贴到…/导出到…」「skills 仓库目录」等复用（Phase 2 接入 /api/fs/list）。
+     - HTML 片段（不含 <script>）；Phase 1 只做静态骨架与占位交互。
+     - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
+     ========================================================================== -->
+
+<dialog class="ui-dialog ui-dialog--medium" id="ui-dlg-dir-browser" data-ui="common.dialog" aria-labelledby="ui-dlg-dir-browser-title">
+  <form method="dialog" class="ui-dialog__form">
+    <header class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="ui-dlg-dir-browser-title" data-i18n="dirbrowser.title">选择目录（可多选）</h2>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-dirbrowser-close-x" data-action="app.dialog.close" data-dialog="ui-dlg-dir-browser" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+    </header>
+    <div class="ui-dialog__body">
+      <div class="dialog-form-stack">
+        <div class="ui-toolbar" id="ui-dirbrowser-toolbar">
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-dirbrowser-up" data-action="dirbrowser.up" data-i18n="dirbrowser.up">上一级</button>
+          <label class="ui-field__label" for="ui-dirbrowser-drive" data-i18n="dirbrowser.drive">盘符</label>
+          <select class="ui-select" id="ui-dirbrowser-drive" data-bind="dirbrowser.drive"></select>
+          <input class="ui-input" id="ui-dirbrowser-path" type="text" autocomplete="off" data-bind="dirbrowser.path" data-i18n-placeholder="dirbrowser.pathPlaceholder" placeholder="输入目录路径后回车">
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-dirbrowser-go" data-action="dirbrowser.go" data-i18n="dirbrowser.go">转到</button>
+        </div>
+        <p class="panel__hint" data-i18n="dirbrowser.hint">按住 Ctrl 点选多个、Shift 连选、双击进入文件夹；已登记工程与失效工作树会自动隐藏。</p>
+        <!-- [勿改] 子目录列表（由 app.js 渲染，节点带 data-action="dirbrowser.entry.open"） -->
+        <ul class="artifact-tree" id="ui-dirbrowser-list" data-ui="dirbrowser.list" data-bind="dirbrowser.list"></ul>
+        <p class="panel__hint" id="ui-dirbrowser-empty" data-i18n="dirbrowser.empty" hidden>当前目录没有子目录</p>
+      </div>
+    </div>
+    <footer class="ui-dialog__footer">
+      <div class="dialog-buttons dialog-buttons--footer">
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-dirbrowser-add-selected" data-action="dirbrowser.add-selected" data-i18n="dirbrowser.addSelected">添加选中目录</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-dirbrowser-add-current" data-action="dirbrowser.add-current" data-i18n="dirbrowser.addCurrent">添加当前目录</button>
+      </div>
+      <span class="ui-spacer"></span>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-dirbrowser-cancel" data-action="app.dialog.close" data-dialog="ui-dlg-dir-browser" data-i18n="dirbrowser.cancel">取消</button>
+    </footer>
+  </form>
+</dialog>

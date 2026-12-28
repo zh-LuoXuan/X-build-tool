@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="app.title">Botyard 构建工具</title>
+  <!-- [勿改] 样式与脚本只引用本地文件：vendor 共享 kit 在前，build-gui 覆盖与页面样式在后 -->
+  <!-- [可改] styles/theme.css 中的颜色/字号变量；勿删除 vendor 引用（共享 tokens / 通用组件 / ui-core.js） -->
+  <link rel="stylesheet" href="vendor/botyard-ui/tokens/theme.css">
+  <link rel="stylesheet" href="styles/theme.css">
+  <link rel="stylesheet" href="vendor/botyard-ui/components/components.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+</head>
+<body class="app-body" data-mode="app">
+  <!-- [勿改] 应用壳结构：app.js 依赖 data-view / data-mount / data-bind / data-shell-log 等锚点 -->
+  <!-- [可改] 顶栏标题/副标题/版本与按钮文案（改 labels.zh-CN.json 对应键）；勿改 id / data-ui / data-action -->
+  <header class="ui-header" id="ui-app-header" data-ui="common.header">
+    <div class="ui-header__brand">
+      <span class="ui-header__title" id="ui-app-title" data-i18n="app.title">Botyard 构建工具</span>
+      <span class="ui-header__subtitle">
+        <span id="ui-app-subtitle" data-i18n="app.subtitle">编译 / 烧录 / 调试 · Phase 1 静态预览</span>
+        <span class="ui-sep" aria-hidden="true"> · </span>
+        <span id="ui-app-version" data-i18n="app.version">HTML 版 · Phase 1 骨架</span>
+      </span>
+    </div>
+    <div class="ui-header__actions">
+      <span class="ui-muted ui-header__status" id="ui-app-connection" data-i18n="app.connection.placeholder">未连接后端（Phase 1 静态预览）</span>
+      <button type="button" class="ui-btn ui-btn--ghost" id="ui-app-shutdown" data-action="app.shutdown" data-i18n="app.shutdown">退出</button>
+    </div>
+  </header>
+
+  <!-- [勿改] 四页签导航：data-tab 对应 data-view；切换逻辑在 actions.js 的 app.view.select -->
+  <nav class="ui-tabs app-tabs" id="ui-app-tabs" data-ui="common.tabs" role="tablist" data-i18n-aria-label="tabs.label" aria-label="主视图切换">
+    <button type="button" class="ui-tab is-active" id="ui-app-tab-build" role="tab" aria-selected="true" aria-controls="ui-app-view-build" data-action="app.view.select" data-tab="build" data-i18n="tabs.build">构建</button>
+    <button type="button" class="ui-tab" id="ui-app-tab-env" role="tab" aria-selected="false" aria-controls="ui-app-view-env" data-action="app.view.select" data-tab="env" data-i18n="tabs.env">环境</button>
+    <button type="button" class="ui-tab" id="ui-app-tab-vscode" role="tab" aria-selected="false" aria-controls="ui-app-view-vscode" data-action="app.view.select" data-tab="vscode" data-i18n="tabs.vscode">VS Code</button>
+    <button type="button" class="ui-tab" id="ui-app-tab-cmake" role="tab" aria-selected="false" aria-controls="ui-app-view-cmake" data-action="app.view.select" data-tab="cmake" data-i18n="tabs.cmake">CMake</button>
+  </nav>
+
+  <!-- [勿改] 主区：四个视图容器，页面片段由 app.js 从 pages/*.html 载入并注入 -->
+  <main class="app-main" id="ui-app-main">
+    <section class="app-view" id="ui-app-view-build" data-view="build" data-ui="app.view.build" role="tabpanel" aria-labelledby="ui-app-tab-build">
+      <!-- 构建页片段由 app.js 注入 pages/build.html（含产品列表 / 构建目标 / 产物投递 / 探针 / 操作） -->
+    </section>
+    <section class="app-view" id="ui-app-view-env" data-view="env" data-ui="app.view.env" role="tabpanel" aria-labelledby="ui-app-tab-env" hidden>
+      <!-- 环境页片段由 app.js 注入 pages/env.html -->
+    </section>
+    <section class="app-view" id="ui-app-view-vscode" data-view="vscode" data-ui="app.view.vscode" role="tabpanel" aria-labelledby="ui-app-tab-vscode" hidden>
+      <!-- VS Code 页片段由 app.js 注入 pages/vscode.html -->
+    </section>
+    <section class="app-view" id="ui-app-view-cmake" data-view="cmake" data-ui="app.view.cmake" role="tabpanel" aria-labelledby="ui-app-tab-cmake" hidden>
+      <!-- CMake 页片段由 app.js 注入 pages/cmake.html -->
+    </section>
+  </main>
+
+  <!-- [勿改] 全局日志面板（构建页显示，其他页签由 app.js 隐藏）：日志文本由 JS 用 textContent 写入 -->
+  <section class="app-log-shell" id="ui-app-log-shell" data-shell-log data-ui="app.logshell">
+    <div class="ui-log-panel" id="ui-app-log-panel" data-ui="common.log-panel">
+      <div class="ui-log-panel__toolbar">
+        <span class="ui-log-panel__title" data-i18n="common.log.title">日志</span>
+        <!-- [可改] 日志工具条按钮（文案改 labels 键）；data-action 不可改 -->
+        <div class="ui-log-panel__actions">
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-app-log-clear" data-action="build.log.clear" data-i18n="common.log.clear">清空</button>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-app-log-copy-command" data-action="build.log.copy-command" data-i18n="common.log.copyCommand">复制命令</button>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-app-log-copy-all" data-action="build.log.copy-all" data-i18n="common.log.copyAll">复制日志</button>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-app-log-open-dir" data-action="build.log.open-dir" data-i18n="common.log.openDir">日志目录</button>
+          <label class="ui-check ui-log-panel__auto" for="ui-app-log-auto">
+            <input class="ui-checkbox" id="ui-app-log-auto" type="checkbox" data-bind="log.auto" checked>
+            <span data-i18n="common.log.autoScroll">自动滚动</span>
+          </label>
+        </div>
+      </div>
+      <div class="ui-log" id="ui-app-log-body" data-ui="common.log" data-bind="log.body" role="log" aria-live="polite" tabindex="0"></div>
+    </div>
+  </section>
+
+  <!-- [勿改] 状态栏：状态文字 / 进度 / 错误与警告计数，app.js 通过 data-bind 更新 -->
+  <footer class="ui-statusbar app-statusbar" id="ui-app-statusbar" data-ui="common.statusbar">
+    <span class="ui-statusbar__text" id="ui-app-status-text" data-bind="status.text" data-i18n="status.ready">就绪</span>
+    <div class="ui-progress ui-statusbar__progress" id="ui-app-progress" data-ui="common.progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="ui-progress__bar" id="ui-app-progress-bar" data-bind="status.progress"></div>
+    </div>
+    <span class="ui-statusbar__count ui-statusbar__count--error" id="ui-app-errors" data-bind="status.errors">
+      <span data-i18n="common.statusbar.errors">错误</span>: <span id="ui-app-error-count" data-bind="status.error-count">0</span>
+    </span>
+    <span class="ui-statusbar__count ui-statusbar__count--warn" id="ui-app-warnings" data-bind="status.warnings">
+      <span data-i18n="common.statusbar.warnings">警告</span>: <span id="ui-app-warning-count" data-bind="status.warning-count">0</span>
+    </span>
+  </footer>
+
+  <!-- [勿改] 模态容器：dialogs/*.html 片段由 app.js 注入；原生 <dialog> 由 ui-core.js 开关 -->
+  <div id="ui-app-dialog-host" data-mount="dialogs" data-ui="app.dialoghost"></div>
+
+  <!-- [勿改] Toast 容器：BotyardUI.toast() 动态插入提示 -->
+  <div class="ui-toast-stack" id="ui-app-toasts" data-ui="common.toast.stack" role="region" aria-label="通知"></div>
+
+  <!-- [勿改] 经典脚本加载顺序：ui-core → state → api → mock → actions → app（禁止 ES module / 内联脚本） -->
+  <script src="vendor/botyard-ui/js/ui-core.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/mock.js"></script>
+  <script src="js/actions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# 仓库文本文件统一换行处理：.sh 必须 LF，.bat 使用 CRLF，其余按文本自动处理
+* text=auto
+*.sh text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.py text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.svg text eol=lf

@@ -1,0 +1,69 @@
+<!-- ==========================================================================
+     模态片段：合并烧录（webui/dialogs/merge.html，BootLoader + App）
+     --------------------------------------------------------------------------
+     - App 产品/preset 展示、Boot 变体下拉、app 基址输入与重置为链接脚本值、
+       boot 产物 / app 产物 / 合并输出路径、警告区、合并 / 合并并烧录 / 重试结果区；
+     - HTML 片段（不含 <script>）；Phase 1 只做静态骨架与占位交互。
+     - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
+     ========================================================================== -->
+
+<dialog class="ui-dialog ui-dialog--medium" id="ui-dlg-merge" data-ui="common.dialog" aria-labelledby="ui-dlg-merge-title">
+  <form method="dialog" class="ui-dialog__form">
+    <header class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="ui-dlg-merge-title" data-i18n="merge.title">合并 BootLoader + App</h2>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-merge-close-x" data-action="app.dialog.close" data-dialog="ui-dlg-merge" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+    </header>
+    <div class="ui-dialog__body">
+      <div class="dialog-form-stack">
+        <div class="form-row">
+          <span class="form-row__label" data-i18n="merge.app">App 产品</span>
+          <span class="ui-input" id="ui-merge-app" data-bind="merge.app" aria-readonly="true"></span>
+        </div>
+        <div class="form-row">
+          <label class="form-row__label" for="ui-merge-boot-select" data-i18n="merge.bootVariant">Boot 变体</label>
+          <select class="ui-select" id="ui-merge-boot-select" data-bind="merge.boot.select"></select>
+        </div>
+        <div class="form-row">
+          <label class="form-row__label" for="ui-merge-app-base" data-i18n="merge.appBase">app 基址</label>
+          <input class="ui-input" id="ui-merge-app-base" type="text" autocomplete="off" data-bind="merge.app.base">
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-merge-reset-base" data-action="merge.reset-base" data-i18n="merge.resetBase">重置为链接脚本值</button>
+          <span class="panel__hint" data-i18n="merge.fixedBoot">（只改 app 基址；boot 固定 0x08000000）</span>
+        </div>
+
+        <!-- [可改] 只读产物路径与合并输出（Phase 2 由 /api/merge/plan 填充） -->
+        <div class="form-row">
+          <span class="form-row__label" data-i18n="merge.bootArtifact">boot 产物</span>
+          <span class="ui-muted" id="ui-merge-boot-artifact" data-bind="merge.boot.artifact"></span>
+        </div>
+        <div class="form-row">
+          <span class="form-row__label" data-i18n="merge.appArtifact">app 产物</span>
+          <span class="ui-muted" id="ui-merge-app-artifact" data-bind="merge.app.artifact"></span>
+        </div>
+        <div class="form-row">
+          <span class="form-row__label" data-i18n="merge.output">合并到</span>
+          <span class="ui-muted" id="ui-merge-output" data-bind="merge.output"></span>
+        </div>
+        <p class="panel__hint" id="ui-merge-boot-version" data-bind="merge.boot.version"></p>
+
+        <div class="notice notice--warn" id="ui-merge-warnings" data-ui="merge.notice.warning" data-i18n="merge.warning.example" hidden>app 基址与链接脚本 FLASH ORIGIN 不一致（静态示例警告）。</div>
+
+        <!-- [可改] 合并结果 / 失败重试区 -->
+        <section class="panel" id="ui-merge-result-panel" data-ui="merge.panel.result" hidden>
+          <h3 class="panel__title" data-i18n="merge.result.title">合并结果</h3>
+          <pre class="dialog-preview" id="ui-merge-result" data-bind="merge.result" data-i18n="merge.result.placeholder">尚未合并。</pre>
+          <div class="ui-btn-row">
+            <button type="button" class="ui-btn ui-btn--sm" id="ui-merge-retry" data-action="merge.retry" data-i18n="merge.retry">重试</button>
+          </div>
+        </section>
+      </div>
+    </div>
+    <footer class="ui-dialog__footer">
+      <div class="dialog-buttons dialog-buttons--footer">
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-merge-run" data-action="merge.run" data-i18n="merge.run">合并</button>
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-merge-flash" data-action="merge.flash" data-i18n="merge.flash">合并并烧录</button>
+      </div>
+      <span class="ui-spacer"></span>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-merge-close" data-action="app.dialog.close" data-dialog="ui-dlg-merge" data-i18n="merge.close">关闭</button>
+    </footer>
+  </form>
+</dialog>

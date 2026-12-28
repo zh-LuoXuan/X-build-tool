@@ -1,0 +1,147 @@
+<!-- ==========================================================================
+     build-gui CMake 页片段（webui/pages/cmake.html）
+     --------------------------------------------------------------------------
+     - 三子页签：编辑（文件树/编辑器/查找替换/保存并配置/在 VS Code 打开）、
+       注入配置（include 路径/宏定义列表 + 添加/上移/下移/删除/预览/生成/生成并配置/移除）、
+       缓存变量（表格 + 显示内部变量 + 应用并配置）；
+     - HTML 片段（不含 <script>），由 app.js 注入 data-view="cmake" 容器。
+     - 老板可改：带 [可改] 注释的区块；勿改 id / data-ui / data-action / data-i18n 键。
+     - Phase 1 只做静态骨架与占位交互；文件读取/保存/生成/配置在 Phase 2 接入。
+     ========================================================================== -->
+
+<section class="env-layout" id="ui-cmake-page" data-ui="cmake.page">
+  <!-- [可改] 顶部上下文与刷新 -->
+  <div class="ui-toolbar" id="ui-cmake-toolbar">
+    <h2 class="section-title" id="ui-cmake-context" data-bind="cmake.context" data-i18n="cmake.context.empty">未选择产品 / 构建目标</h2>
+    <span class="ui-spacer"></span>
+    <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-refresh" data-action="cmake.refresh" data-i18n="cmake.refresh">刷新</button>
+  </div>
+
+  <div class="cmake-layout" id="ui-cmake-layout">
+    <!-- [勿改] 左侧文件树（懒加载骨架；节点由 app.js 渲染，点击 data-action="cmake.file.open"） -->
+    <section class="panel cmake-tree-panel" id="ui-cmake-tree-panel" data-ui="cmake.panel.tree">
+      <header class="panel__header">
+        <h3 class="panel__title" data-i18n="cmake.tree.title">文件（双击打开）</h3>
+      </header>
+      <p class="panel__hint" id="ui-cmake-tree-hint" data-i18n="cmake.tree.hint">懒加载，跳过 .git / build / __pycache__</p>
+      <div class="cmake-tree" id="ui-cmake-tree-wrap">
+        <ul class="file-tree" id="ui-cmake-tree" data-ui="cmake.tree" data-bind="cmake.tree"></ul>
+        <div class="file-tree__empty" id="ui-cmake-tree-empty" data-i18n="cmake.tree.empty" hidden>暂无文件</div>
+      </div>
+      <p class="panel__hint" id="ui-cmake-open-file" data-bind="cmake.open.file" data-i18n="cmake.openFile.empty">尚未打开文件</p>
+    </section>
+
+    <div class="cmake-right" id="ui-cmake-right">
+      <!-- [勿改] 三子页签导航 -->
+      <nav class="ui-tabs" id="ui-cmake-subtabs" data-ui="common.tabs" role="tablist" data-i18n-aria-label="cmake.subtab.label" aria-label="CMake 子页签">
+        <button type="button" class="ui-tab is-active" id="ui-cmake-subtab-btn-edit" role="tab" aria-selected="true" aria-controls="ui-cmake-subtab-edit" data-action="cmake.subtab.select" data-subtab="edit" data-i18n="cmake.subtab.edit">编辑</button>
+        <button type="button" class="ui-tab" id="ui-cmake-subtab-btn-inject" role="tab" aria-selected="false" aria-controls="ui-cmake-subtab-inject" data-action="cmake.subtab.select" data-subtab="inject" data-i18n="cmake.subtab.inject">注入配置</button>
+        <button type="button" class="ui-tab" id="ui-cmake-subtab-btn-cache" role="tab" aria-selected="false" aria-controls="ui-cmake-subtab-cache" data-action="cmake.subtab.select" data-subtab="cache" data-i18n="cmake.subtab.cache">缓存变量</button>
+      </nav>
+
+      <!-- ===================== 子页签一：编辑 ===================== -->
+      <section class="panel cmake-subtab-panel" id="ui-cmake-subtab-edit" role="tabpanel" aria-labelledby="ui-cmake-subtab-btn-edit" data-ui="cmake.panel.editor">
+        <!-- [可改] 编辑器工具条：查找 / 替换 / 保存并配置 / 在 VS Code 打开 -->
+        <div class="cmake-editor-toolbar" id="ui-cmake-editor-toolbar">
+          <input class="ui-input" id="ui-cmake-editor-find" type="text" autocomplete="off" data-i18n-placeholder="cmake.editor.findPlaceholder" placeholder="查找">
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-editor-find-next" data-action="cmake.editor.find-next" data-i18n="cmake.editor.findNext">查找下一个</button>
+          <input class="ui-input" id="ui-cmake-editor-replace" type="text" autocomplete="off" data-i18n-placeholder="cmake.editor.replacePlaceholder" placeholder="替换">
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-editor-replace-btn" data-action="cmake.editor.replace" data-i18n="cmake.editor.replace">替换</button>
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-editor-replace-all" data-action="cmake.editor.replace-all" data-i18n="cmake.editor.replaceAll">全部替换</button>
+          <span class="ui-spacer"></span>
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-editor-save" data-action="cmake.editor.save" data-i18n="cmake.editor.save">保存</button>
+          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-cmake-editor-save-configure" data-action="cmake.editor.save-configure" data-i18n="cmake.editor.saveConfigure">保存并配置</button>
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-editor-vscode" data-action="cmake.editor.vscode" data-i18n="cmake.editor.vscode">在 VS Code 打开</button>
+        </div>
+        <p class="panel__hint" id="ui-cmake-editor-readonly-hint" data-i18n="cmake.editor.readonlyHint">可编辑白名单：CMakeLists.txt、cmake/**/*.cmake、CMakePresets.json、CMakeUserPresets.json、tools/debug/*.cfg；其他文件只读。</p>
+        <div class="cmake-editor-area" id="ui-cmake-editor-area">
+          <!-- [勿改] 行号槽 + 文本编辑区：行号由 app.js 按文本行数填充 -->
+          <pre class="cmake-editor-gutter" id="ui-cmake-editor-gutter" aria-hidden="true" data-bind="cmake.editor.gutter"></pre>
+          <textarea class="ui-textarea cmake-editor-textarea" id="ui-cmake-editor" spellcheck="false" data-bind="cmake.editor.text" data-i18n-placeholder="cmake.editor.empty" placeholder="从左侧文件树双击选择一个文件。"></textarea>
+        </div>
+      </section>
+
+      <!-- ===================== 子页签二：注入配置 ===================== -->
+      <section class="panel cmake-subtab-panel" id="ui-cmake-subtab-inject" role="tabpanel" aria-labelledby="ui-cmake-subtab-btn-inject" data-ui="cmake.panel.inject" hidden>
+        <p class="panel__hint" id="ui-cmake-inject-hint" data-i18n="cmake.inject.hint">选目录加入 include 路径；选文件则取其所在目录。已在已添加目录下的文件/目录、或覆盖已添加项的目录会判为重复并跳过。生成会写 cmake/botyard-gui.cmake，并在 CMakeLists.txt 插一行 include（带标记）。</p>
+        <div class="cmake-inject-grid" id="ui-cmake-inject-grid">
+          <!-- include 目录列表 -->
+          <div class="cmake-inject-col" id="ui-cmake-inject-paths-panel" data-ui="cmake.panel.inject-paths">
+            <h3 class="section-title" data-i18n="cmake.inject.include.title">include 目录</h3>
+            <div class="ui-table-wrap" data-ui="common.table">
+              <table class="ui-table" id="ui-cmake-inject-paths-table" data-list="cmake_inject_paths">
+                <thead>
+                  <tr>
+                    <th data-column="path" scope="col"><span data-i18n="table.cmake_inject_paths.path">路径</span></th>
+                  </tr>
+                </thead>
+                <tbody id="ui-cmake-inject-paths-body" data-bind="cmake.inject.paths.body"></tbody>
+              </table>
+            </div>
+            <!-- [可改] include 路径操作按钮（上移/下移/删除按钮在每一行内由 app.js 渲染） -->
+            <div class="ui-btn-row">
+              <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-inject-add-dir" data-action="cmake.inject.add-dir" data-i18n="cmake.inject.addDir">添加目录…</button>
+              <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-inject-add-file" data-action="cmake.inject.add-file" data-i18n="cmake.inject.addFile">添加文件…</button>
+            </div>
+          </div>
+          <!-- 宏定义列表 -->
+          <div class="cmake-inject-col" id="ui-cmake-inject-defines-panel" data-ui="cmake.panel.inject-defines">
+            <h3 class="section-title" data-i18n="cmake.inject.defines.title">宏定义</h3>
+            <div class="ui-table-wrap" data-ui="common.table">
+              <table class="ui-table" id="ui-cmake-inject-defines-table" data-list="cmake_inject_defines">
+                <thead>
+                  <tr>
+                    <th data-column="definition" scope="col"><span data-i18n="table.cmake_inject_defines.definition">定义</span></th>
+                  </tr>
+                </thead>
+                <tbody id="ui-cmake-inject-defines-body" data-bind="cmake.inject.defines.body"></tbody>
+              </table>
+            </div>
+            <!-- [可改] 宏定义操作按钮（上移/下移/删除按钮在每一行内由 app.js 渲染） -->
+            <div class="ui-btn-row">
+              <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-inject-add-define" data-action="cmake.inject.add-define" data-i18n="cmake.inject.addDefine">添加定义…</button>
+            </div>
+          </div>
+        </div>
+        <!-- [可改] 注入配置底部操作：预览 / 生成 / 生成并配置 / 移除工具配置 -->
+        <div class="ui-btn-row" id="ui-cmake-inject-actions">
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-inject-preview" data-action="cmake.inject.preview" data-i18n="cmake.inject.preview">预览</button>
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-inject-generate" data-action="cmake.inject.generate" data-i18n="cmake.inject.generate">生成</button>
+          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-cmake-inject-generate-configure" data-action="cmake.inject.generate-configure" data-i18n="cmake.inject.generateConfigure">生成并配置</button>
+          <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" id="ui-cmake-inject-remove" data-action="cmake.inject.remove" data-i18n="cmake.inject.removeAll">移除工具配置</button>
+        </div>
+      </section>
+
+      <!-- ===================== 子页签三：缓存变量 ===================== -->
+      <section class="panel cmake-subtab-panel" id="ui-cmake-subtab-cache" role="tabpanel" aria-labelledby="ui-cmake-subtab-btn-cache" data-ui="cmake.panel.cache" hidden>
+        <p class="panel__hint" id="ui-cmake-cache-hint" data-i18n="cmake.cache.hint">跟随「构建」页当前构建目标的 CMakeCache.txt；没有 cache 时提示先 configure。双击编辑（BOOL 下拉、PATH 输入）。</p>
+        <div class="cmake-editor-toolbar" id="ui-cmake-cache-toolbar">
+          <label class="ui-check" for="ui-cmake-cache-show-internal">
+            <input class="ui-checkbox" id="ui-cmake-cache-show-internal" type="checkbox" data-bind="cmake.cache.show-internal">
+            <span data-i18n="cmake.cache.showInternal">显示内部/CMAKE_ 变量</span>
+          </label>
+          <span class="ui-spacer"></span>
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-cache-refresh" data-action="cmake.cache.refresh" data-i18n="cmake.refresh">刷新</button>
+          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-cmake-cache-apply" data-action="cmake.cache.apply" data-i18n="cmake.cache.apply">应用并配置</button>
+        </div>
+        <div class="ui-table-wrap cmake-cache-wrap" data-ui="common.table">
+          <table class="ui-table" id="ui-cmake-cache-table" data-list="cmake_cache">
+            <thead>
+              <tr>
+                <th data-column="name" scope="col"><span data-i18n="table.cmake_cache.name">变量</span></th>
+                <th data-column="type" scope="col"><span data-i18n="table.cmake_cache.type">类型</span></th>
+                <th data-column="value" scope="col"><span data-i18n="table.cmake_cache.value">值</span></th>
+              </tr>
+            </thead>
+            <!-- [勿改] 数据行由 app.js 渲染（双击行进入编辑的交互在 Phase 2 接入） -->
+            <tbody id="ui-cmake-cache-body" data-bind="cmake.cache.body"></tbody>
+          </table>
+        </div>
+        <div class="ui-empty" id="ui-cmake-cache-empty" data-ui="common.empty-state" hidden>
+          <p class="ui-empty__title" data-i18n="cmake.cache.empty">暂无缓存变量（请先 configure）</p>
+          <p class="ui-empty__desc" data-i18n="common.phase1.noData">当前场景没有可显示的数据。</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>

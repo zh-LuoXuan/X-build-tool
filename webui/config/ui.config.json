@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "defaultView": "build",
+  "views": {
+    "build": { "labelKey": "tabs.build", "visible": true, "order": 1 },
+    "env": { "labelKey": "tabs.env", "visible": true, "order": 2 },
+    "vscode": { "labelKey": "tabs.vscode", "visible": true, "order": 3 },
+    "cmake": { "labelKey": "tabs.cmake", "visible": true, "order": 4 }
+  },
+  "panels": {
+    "build.products": { "visible": true, "width": 270 },
+    "build.entries": { "visible": true, "width": 520 },
+    "build.probe": { "visible": true, "width": 300 },
+    "build.packet": { "visible": true },
+    "build.log": { "visible": true, "height": 220 },
+    "statusbar": { "visible": true },
+    "env.tools": { "visible": true },
+    "env.install": { "visible": true },
+    "vscode.variants": { "visible": true },
+    "vscode.preview": { "visible": true },
+    "cmake.tree": { "visible": true, "width": 280 },
+    "cmake.editor": { "visible": true },
+    "cmake.inject": { "visible": true },
+    "cmake.cache": { "visible": true }
+  },
+  "tables": {
+    "entries": {
+      "labelKey": "build.entries.title",
+      "columns": [
+        { "key": "variant", "labelKey": "table.entries.variant", "width": 150, "sortable": false },
+        { "key": "profile", "labelKey": "table.entries.profile", "width": 70, "sortable": false },
+        { "key": "preset", "labelKey": "table.entries.preset", "width": 180, "sortable": false },
+        { "key": "recent_artifact", "labelKey": "table.entries.recent_artifact", "width": 140, "sortable": false }
+      ]
+    },
+    "env_tools": {
+      "labelKey": "env.tools.title",
+      "columns": [
+        { "key": "component", "labelKey": "table.env_tools.component", "width": 90, "sortable": false },
+        { "key": "expected", "labelKey": "table.env_tools.expected", "width": 110, "sortable": false },
+        { "key": "actual", "labelKey": "table.env_tools.actual", "width": 220, "sortable": false },
+        { "key": "path", "labelKey": "table.env_tools.path", "width": 320, "sortable": false },
+        { "key": "status", "labelKey": "table.env_tools.status", "width": 80, "sortable": false }
+      ]
+    },
+    "vscode_variants": {
+      "labelKey": "vscode.variants.title",
+      "columns": [
+        { "key": "variant", "labelKey": "table.vscode_variants.variant", "width": 150, "sortable": false },
+        { "key": "profile", "labelKey": "table.vscode_variants.profile", "width": 100, "sortable": false },
+        { "key": "level", "labelKey": "table.vscode_variants.level", "width": 100, "sortable": false },
+        { "key": "custom", "labelKey": "table.vscode_variants.custom", "width": 80, "sortable": false },
+        { "key": "restore", "labelKey": "table.vscode_variants.restore", "width": 80, "sortable": false },
+        { "key": "lto", "labelKey": "table.vscode_variants.lto", "width": 60, "sortable": false },
+        { "key": "printf_float", "labelKey": "table.vscode_variants.printf_float", "width": 90, "sortable": false },
+        { "key": "attach", "labelKey": "table.vscode_variants.attach", "width": 100, "sortable": false },
+        { "key": "note", "labelKey": "table.vscode_variants.note", "width": 220, "sortable": false }
+      ]
+    },
+    "cmake_inject_paths": {
+      "labelKey": "cmake.inject.include.title",
+      "columns": [
+        { "key": "path", "labelKey": "table.cmake_inject_paths.path", "width": 320, "sortable": false }
+      ]
+    },
+    "cmake_inject_defines": {
+      "labelKey": "cmake.inject.defines.title",
+      "columns": [
+        { "key": "definition", "labelKey": "table.cmake_inject_defines.definition", "width": 320, "sortable": false }
+      ]
+    },
+    "cmake_cache": {
+      "labelKey": "cmake.subtab.cache",
+      "columns": [
+        { "key": "name", "labelKey": "table.cmake_cache.name", "width": 260, "sortable": true },
+        { "key": "type", "labelKey": "table.cmake_cache.type", "width": 110, "sortable": false },
+        { "key": "value", "labelKey": "table.cmake_cache.value", "width": 300, "sortable": false }
+      ]
+    },
+    "artifacts": {
+      "labelKey": "artifacts.title",
+      "columns": [
+        { "key": "select", "labelKey": "table.artifacts.select", "width": 40, "sortable": false },
+        { "key": "name", "labelKey": "table.artifacts.name", "width": 260, "sortable": true },
+        { "key": "size", "labelKey": "table.artifacts.size", "width": 90, "sortable": true },
+        { "key": "modified", "labelKey": "table.artifacts.modified", "width": 140, "sortable": true },
+        { "key": "variant", "labelKey": "table.artifacts.variant", "width": 130, "sortable": false },
+        { "key": "profile", "labelKey": "table.artifacts.profile", "width": 90, "sortable": false }
+      ]
+    },
+    "products": {
+      "labelKey": "products.title",
+      "columns": [
+        { "key": "id", "labelKey": "table.products.id", "width": 180, "sortable": false },
+        { "key": "kind", "labelKey": "table.products.kind", "width": 110, "sortable": false },
+        { "key": "path", "labelKey": "table.products.path", "width": 260, "sortable": false },
+        { "key": "note", "labelKey": "table.products.note", "width": 260, "sortable": false }
+      ]
+    },
+    "git_branches": {
+      "labelKey": "git.branch.title",
+      "columns": [
+        { "key": "branch", "labelKey": "table.git_branches.branch", "width": 260, "sortable": false },
+        { "key": "kind", "labelKey": "table.git_branches.kind", "width": 90, "sortable": false }
+      ]
+    },
+    "git_commit_files": {
+      "labelKey": "git.commit.title",
+      "columns": [
+        { "key": "select", "labelKey": "table.git_commit_files.select", "width": 40, "sortable": false },
+        { "key": "path", "labelKey": "table.git_commit_files.path", "width": 300, "sortable": false },
+        { "key": "status", "labelKey": "table.git_commit_files.status", "width": 80, "sortable": false }
+      ]
+    },
+    "git_worktrees": {
+      "labelKey": "git.worktree.title",
+      "columns": [
+        { "key": "path", "labelKey": "table.git_worktrees.path", "width": 240, "sortable": false },
+        { "key": "branch", "labelKey": "table.git_worktrees.branch", "width": 140, "sortable": false },
+        { "key": "head", "labelKey": "table.git_worktrees.head", "width": 80, "sortable": false },
+        { "key": "state", "labelKey": "table.git_worktrees.state", "width": 120, "sortable": false },
+        { "key": "registered", "labelKey": "table.git_worktrees.registered", "width": 100, "sortable": false }
+      ]
+    },
+    "shortcuts_actions": {
+      "labelKey": "shortcuts.title",
+      "columns": [
+        { "key": "action", "labelKey": "table.shortcuts_actions.action", "width": 180, "sortable": false },
+        { "key": "keys", "labelKey": "table.shortcuts_actions.keys", "width": 140, "sortable": false },
+        { "key": "set", "labelKey": "table.shortcuts_actions.set", "width": 90, "sortable": false },
+        { "key": "clear", "labelKey": "table.shortcuts_actions.clear", "width": 90, "sortable": false }
+      ]
+    }
+  },
+  "shortcuts": {}
+}

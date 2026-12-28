@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Botyard UI Common - 最小示例壳页</title>
+  <!-- [勿改] vendor 方式引用共享资源：实际工具把共享包拷入自己的 vendor/ 后，改为对应相对路径并记录 VERSION -->
+  <link rel="stylesheet" href="../../tokens/theme.css">
+  <link rel="stylesheet" href="../../components/components.css">
+  <link rel="stylesheet" href="shell.css">
+</head>
+<body class="example-body">
+  <!-- [可改] 顶栏标题/副标题/按钮文案（data-i18n 键） -->
+  <header class="ui-header" data-ui="common.header">
+    <div class="ui-header__brand">
+      <span class="ui-header__title" id="ui-example-title" data-i18n="example.title">最小示例壳页</span>
+      <span class="ui-header__subtitle" id="ui-example-subtitle" data-i18n="example.subtitle">演示两工具如何 vendor 引用共享包</span>
+    </div>
+    <div class="ui-header__actions">
+      <button type="button" class="ui-btn ui-btn--ghost" id="ui-example-refresh" data-action="example.refresh" data-i18n="example.refresh">刷新示例</button>
+    </div>
+  </header>
+
+  <main class="example-main">
+    <section class="ui-card example-section">
+      <h2 class="ui-card__title" data-i18n="example.card.title">示例卡片</h2>
+      <p class="ui-card__body" data-i18n="example.card.body">本页只引用共享包的 tokens、components、ui-core.js，演示最小组合方式；页面专属逻辑在 actions.js 中注册。</p>
+      <div class="ui-btn-row">
+        <button type="button" class="ui-btn ui-btn--primary" id="ui-example-btn-primary" data-action="example.primary" data-i18n="example.primary">示例操作</button>
+        <button type="button" class="ui-btn ui-btn--secondary" id="ui-example-dialog-open" data-action="example.dialog.open" data-i18n="example.dialog.open">打开对话框</button>
+      </div>
+    </section>
+
+    <section class="ui-card example-section">
+      <h2 class="ui-card__title" data-i18n="example.table.title">示例表格</h2>
+      <div class="ui-table-wrap" data-ui="common.table">
+        <table class="ui-table" id="ui-example-table" data-list="example-items">
+          <thead>
+            <tr>
+              <th data-column="name" scope="col"><span data-i18n="example.table.name">名称</span></th>
+              <th data-column="status" scope="col"><span data-i18n="example.table.status">状态</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-column="name">示例条目 A</td>
+              <td data-column="status"><span class="ui-badge ui-badge--ok" data-i18n="example.table.ready">就绪</span></td>
+            </tr>
+            <tr>
+              <td data-column="name">示例条目 B</td>
+              <td data-column="status"><span class="ui-badge ui-badge--info" data-i18n="example.table.running">处理中</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ui-card example-section">
+      <section class="ui-log-panel" id="ui-example-log-panel" data-ui="common.log-panel">
+        <div class="ui-log-panel__toolbar">
+          <span class="ui-log-panel__title" data-i18n="common.log.title">日志</span>
+          <div class="ui-log-panel__actions">
+            <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-example-log-clear" data-action="example.log.clear" data-i18n="common.log.clear">清空</button>
+            <label class="ui-check ui-log-panel__auto" for="ui-example-log-auto">
+              <input class="ui-checkbox" id="ui-example-log-auto" type="checkbox" checked>
+              <span data-i18n="common.log.autoScroll">自动滚动</span>
+            </label>
+          </div>
+        </div>
+        <div class="ui-log" id="ui-example-log-body" data-ui="common.log" role="log" aria-live="polite" tabindex="0">
+          <div class="log-line log-info"><span class="log-time">00:00:00</span><span class="log-text">示例日志：共享包已加载</span></div>
+          <div class="log-line log-ok"><span class="log-time">00:00:01</span><span class="log-text">示例日志：组件样式来自 components.css</span></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="ui-statusbar" id="ui-example-statusbar" data-ui="common.statusbar">
+    <span class="ui-statusbar__text" id="ui-example-status-text" data-bind="status.text" data-i18n="example.status.ready">就绪</span>
+    <div class="ui-progress ui-statusbar__progress" id="ui-example-progress" data-ui="common.progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="ui-progress__bar" id="ui-example-progress-bar" data-bind="status.progress"></div>
+    </div>
+    <span class="ui-statusbar__count ui-statusbar__count--error" data-bind="status.errors">
+      <span data-i18n="common.statusbar.errors">错误</span>: <span id="ui-example-error-count">0</span>
+    </span>
+    <span class="ui-statusbar__count ui-statusbar__count--warn" data-bind="status.warnings">
+      <span data-i18n="common.statusbar.warnings">警告</span>: <span id="ui-example-warning-count">0</span>
+    </span>
+  </footer>
+
+  <!-- [可改] 模态框文案；勿改 dialog/id/data-action 结构 -->
+  <dialog class="ui-dialog" id="ui-example-dialog" data-ui="common.dialog" aria-labelledby="ui-example-dialog-title">
+    <form method="dialog" class="ui-dialog__form">
+      <header class="ui-dialog__header">
+        <h2 class="ui-dialog__title" id="ui-example-dialog-title" data-i18n="example.dialog.title">示例对话框</h2>
+        <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-example-dialog-close" data-action="example.dialog.close" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+      </header>
+      <div class="ui-dialog__body">
+        <p data-i18n="example.dialog.message">这是一个最小示例对话框，用于演示共享组件组合方式。</p>
+      </div>
+      <footer class="ui-dialog__footer">
+        <button type="button" class="ui-btn ui-btn--secondary" id="ui-example-dialog-cancel" data-action="example.dialog.close" data-i18n="example.dialog.cancel">取消</button>
+        <button type="button" class="ui-btn ui-btn--primary" id="ui-example-dialog-confirm" data-action="example.dialog.confirm" data-i18n="example.dialog.confirm">确定</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="ui-toast-stack" id="ui-example-toasts" data-ui="common.toast.stack" role="region" data-i18n-aria-label="common.toast.region" aria-label="通知"></div>
+
+  <!-- 经典脚本：file:// 直接打开也可运行；正式工具可替换为各自 api.js -->
+  <script src="../../js/ui-core.js"></script>
+  <script src="labels.js"></script>
+  <script src="actions.js"></script>
+</body>
+</html>

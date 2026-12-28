@@ -1,0 +1,41 @@
+<!-- ==========================================================================
+     模态片段：Git 分支切换（webui/dialogs/git-branch.html）
+     --------------------------------------------------------------------------
+     - 当前分支、分支表（data-list="git_branches"：branch/kind）、切换/刷新/关闭；
+     - HTML 片段（不含 <script>）；Phase 1 只做静态骨架与占位交互。
+     - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
+     ========================================================================== -->
+
+<dialog class="ui-dialog" id="ui-dlg-git-branch" data-ui="common.dialog" aria-labelledby="ui-dlg-git-branch-title">
+  <form method="dialog" class="ui-dialog__form">
+    <header class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="ui-dlg-git-branch-title" data-i18n="git.branch.title">切换分支</h2>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-git-branch-close-x" data-action="app.dialog.close" data-dialog="ui-dlg-git-branch" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+    </header>
+    <div class="ui-dialog__body">
+      <div class="dialog-form-stack">
+        <p class="panel__hint" id="ui-git-branch-current" data-bind="git.branch.current"><span data-i18n="git.branch.current">当前分支：</span><span data-bind="git.branch.current.name">main</span></p>
+        <div class="ui-table-wrap dialog-table-wrap" data-ui="common.table">
+          <table class="ui-table" id="ui-git-branch-table" data-list="git_branches">
+            <thead>
+              <tr>
+                <th data-column="branch" scope="col"><span data-i18n="table.git_branches.branch">分支</span></th>
+                <th data-column="kind" scope="col"><span data-i18n="table.git_branches.kind">类型</span></th>
+              </tr>
+            </thead>
+            <tbody id="ui-git-branch-body" data-bind="git.branch.body"></tbody>
+          </table>
+        </div>
+        <p class="panel__hint" data-i18n="git.branch.dirtyConfirm">工作区有未提交修改时会先询问是否 git stash 再切换（Phase 2 接入）。</p>
+      </div>
+    </div>
+    <footer class="ui-dialog__footer">
+      <div class="dialog-buttons dialog-buttons--footer">
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-git-branch-refresh" data-action="git.branch.refresh" data-i18n="git.branch.refresh">刷新</button>
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-git-branch-switch" data-action="git.branch.switch" data-i18n="git.branch.switch">切换</button>
+      </div>
+      <span class="ui-spacer"></span>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-git-branch-close" data-action="app.dialog.close" data-dialog="ui-dlg-git-branch" data-i18n="git.branch.close">关闭</button>
+    </footer>
+  </form>
+</dialog>

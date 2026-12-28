@@ -1,0 +1,413 @@
+/* ==========================================================================
+   build-gui 页面骨架与布局（webui/styles/layout.css）
+   --------------------------------------------------------------------------
+   只放布局 / 栅格 / 尺寸 / 响应式；颜色一律引用 tokens 变量（禁止颜色字面量）。
+   约定：1280x800 以上不破版；窄屏时三栏自动降为单栏。
+   ========================================================================== */
+
+/* --- 应用壳（index.html / preview.html 共用结构） --- */
+body.app-body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.app-body .ui-header {
+  flex: 0 0 auto;
+}
+
+.app-tabs {
+  flex: 0 0 auto;
+  padding: var(--space-2) var(--space-4) 0;
+  background: var(--color-bg);
+}
+
+.app-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.app-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.app-view[hidden] {
+  display: none;
+}
+
+.app-log-shell {
+  flex: 0 0 auto;
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.app-log-shell[hidden] {
+  display: none;
+}
+
+.app-statusbar {
+  flex: 0 0 auto;
+}
+
+/* 预览页的附加工具条（场景 / 模态快捷入口） */
+.preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-card);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.preview-toolbar__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.preview-toolbar__label {
+  font-size: var(--font-size-sm);
+  color: var(--color-muted);
+}
+
+/* --- 构建页：产品栏 / 构建目标 / 探针与操作 三栏 --- */
+.build-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 270px) minmax(0, 1.5fr) minmax(250px, 300px);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.build-panel-products,
+.build-panel-entries,
+.build-panel-side {
+  min-width: 0;
+}
+
+.build-panel-entries .ui-table-wrap {
+  max-height: 320px;
+}
+
+.build-panel-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.probe-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.packet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.packet-bar .ui-input {
+  flex: 1 1 200px;
+  min-width: 140px;
+}
+
+.build-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+/* --- 环境页 --- */
+.env-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.env-tools-wrap {
+  max-height: 420px;
+}
+
+.env-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.env-progress-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.env-progress-row .ui-progress {
+  flex: 1 1 220px;
+  max-width: 420px;
+}
+
+/* --- VS Code 页 --- */
+.vscode-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.vscode-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.vscode-variants-wrap {
+  max-height: 300px;
+}
+
+.vscode-preview-panel {
+  min-height: 260px;
+}
+
+.vscode-code-preview {
+  height: 300px;
+  margin: 0;
+  overflow: auto;
+}
+
+/* --- CMake 页 --- */
+.cmake-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.cmake-tree-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cmake-tree {
+  max-height: 520px;
+  overflow: auto;
+}
+
+.cmake-right {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.cmake-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.cmake-editor-toolbar .ui-input {
+  width: 150px;
+  flex: 0 0 auto;
+}
+
+.cmake-editor-area {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-card);
+}
+
+.cmake-editor-gutter {
+  padding: var(--space-2) var(--space-2);
+  margin: 0;
+  min-width: 44px;
+  max-height: 420px;
+  overflow: hidden;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  color: var(--color-muted);
+  background: var(--color-surface-alt);
+  border-right: 1px solid var(--color-border);
+  user-select: none;
+  white-space: pre;
+}
+
+.cmake-editor-textarea {
+  width: 100%;
+  min-height: 420px;
+  max-height: 420px;
+  border: none;
+  border-radius: 0;
+  padding: var(--space-2);
+  resize: none;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  background: var(--color-card);
+  color: var(--color-text);
+}
+
+.cmake-editor-textarea:focus {
+  outline: none;
+}
+
+.cmake-inject-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.cmake-inject-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.cmake-inject-col .ui-table-wrap {
+  min-height: 180px;
+  max-height: 280px;
+}
+
+.cmake-cache-wrap {
+  max-height: 420px;
+}
+
+.cmake-subtab-panel[hidden] {
+  display: none;
+}
+
+/* --- 模态框里的布局 --- */
+.ui-dialog--wide {
+  width: min(1080px, calc(100vw - 32px));
+}
+
+.ui-dialog--medium {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.dialog-split {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.dialog-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.dialog-table-wrap {
+  max-height: 320px;
+}
+
+.dialog-preview {
+  min-height: 160px;
+  max-height: 240px;
+  margin: 0;
+  padding: var(--space-2);
+  overflow: auto;
+  background: var(--color-code-bg);
+  color: var(--color-code-text);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.dialog-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dialog-buttons--footer {
+  justify-content: flex-start;
+}
+
+/* --- 文件预览 / 历史文本 --- */
+.code-preview {
+  height: 300px;
+  margin: 0;
+  padding: var(--space-2);
+  overflow: auto;
+  background: var(--color-code-bg);
+  color: var(--color-code-text);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  white-space: pre;
+}
+
+/* --- file:// 直接打开 preview.html 时的提示页 --- */
+.file-warning {
+  margin: var(--space-6) auto;
+  max-width: 720px;
+  padding: var(--space-4);
+}
+
+.file-warning__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-xl);
+}
+
+.file-warning__desc {
+  margin: 0;
+  color: var(--color-muted);
+  line-height: var(--line-height-normal);
+}
+
+/* --- 响应式：窄屏降为单栏 --- */
+@media (max-width: 1100px) {
+  .build-layout,
+  .cmake-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .build-panel-entries .ui-table-wrap,
+  .cmake-tree {
+    max-height: 240px;
+  }
+}
+
+@media (max-width: 760px) {
+  .env-footer,
+  .cmake-inject-grid,
+  .dialog-split,
+  .dialog-field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,45 @@
+<!-- ==========================================================================
+     模态片段：快捷键设置（webui/dialogs/shortcuts.html）
+     --------------------------------------------------------------------------
+     - 8 个动作（仅配置/编译/烧录/调试/编译+烧录/编译+烧录+调试/测试连接/停止取消）的
+       按键设置表（data-list="shortcuts_actions"：action/keys/set/clear）、全部清除、关闭；
+     - 行内「设置…/清除」按钮由 app.js 渲染（actions：shortcuts.set / shortcuts.clear）；
+     - HTML 片段（不含 <script>）；默认不绑定任何快捷键；Phase 1 只做静态骨架。
+     - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
+     ========================================================================== -->
+
+<dialog class="ui-dialog ui-dialog--medium" id="ui-dlg-shortcuts" data-ui="common.dialog" aria-labelledby="ui-dlg-shortcuts-title">
+  <form method="dialog" class="ui-dialog__form">
+    <header class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="ui-dlg-shortcuts-title" data-i18n="shortcuts.title">快捷键设置</h2>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-shortcuts-close-x" data-action="app.dialog.close" data-dialog="ui-dlg-shortcuts" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+    </header>
+    <div class="ui-dialog__body">
+      <div class="dialog-form-stack">
+        <p class="panel__hint" data-i18n="shortcuts.hint">点「设置…」后按下 F1–F12 或 Ctrl/Alt 组合键；F2/F3 与编辑器常用 Ctrl 键已保留。</p>
+        <div class="ui-table-wrap dialog-table-wrap" data-ui="common.table">
+          <table class="ui-table" id="ui-shortcuts-table" data-list="shortcuts_actions">
+            <thead>
+              <tr>
+                <th data-column="action" scope="col"><span data-i18n="table.shortcuts_actions.action">动作</span></th>
+                <th data-column="keys" scope="col"><span data-i18n="table.shortcuts_actions.keys">按键</span></th>
+                <th data-column="set" scope="col"><span data-i18n="table.shortcuts_actions.set">设置</span></th>
+                <th data-column="clear" scope="col"><span data-i18n="table.shortcuts_actions.clear">清除</span></th>
+              </tr>
+            </thead>
+            <tbody id="ui-shortcuts-body" data-bind="shortcuts.body"></tbody>
+          </table>
+        </div>
+        <p class="shortcut-capture-hint" id="ui-shortcuts-capture-hint" data-i18n="shortcuts.capture.hint">等待按键…（Esc 取消）</p>
+        <p class="panel__hint" data-i18n="shortcuts.webHint">Web 版无法可靠拦截的浏览器保留键（F5/F11/F12、Ctrl+W/T/N/L、Alt+F4）会在保存时提示。</p>
+      </div>
+    </div>
+    <footer class="ui-dialog__footer">
+      <div class="dialog-buttons dialog-buttons--footer">
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-shortcuts-clear-all" data-action="shortcuts.clear-all" data-i18n="shortcuts.clearAll">全部清除</button>
+      </div>
+      <span class="ui-spacer"></span>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-shortcuts-close" data-action="app.dialog.close" data-dialog="ui-dlg-shortcuts" data-i18n="shortcuts.close">关闭</button>
+    </footer>
+  </form>
+</dialog>

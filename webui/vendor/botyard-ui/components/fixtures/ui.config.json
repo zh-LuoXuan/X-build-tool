@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "defaultView": "demo",
+  "tables": {
+    "example-list": {
+      "labelKey": "common.table.name",
+      "columns": [
+        { "key": "select", "labelKey": "common.table.selectAll", "width": 40, "sortable": false },
+        { "key": "name", "labelKey": "common.table.name", "width": 180, "sortable": true },
+        { "key": "status", "labelKey": "common.table.status", "width": 120, "sortable": false },
+        { "key": "detail", "labelKey": "common.table.detail", "width": 240, "sortable": false }
+      ]
+    }
+  },
+  "shortcuts": {}
+}

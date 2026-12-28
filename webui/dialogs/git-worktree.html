@@ -1,0 +1,57 @@
+<!-- ==========================================================================
+     模态片段：Git 工作树管理（webui/dialogs/git-worktree.html）
+     --------------------------------------------------------------------------
+     - 工作树表（data-list="git_worktrees"：path/branch/head/state/registered）、
+       新建…（内联表单：路径/分支 + 创建/取消）、移除、清理 prune、修复 repair、
+       登记为产品、刷新、关闭；HTML 片段（不含 <script>）。
+     - 注意：不提供任何 git 清理/reset/stash/checkout 入口；移除默认不强删。
+     - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
+     ========================================================================== -->
+
+<dialog class="ui-dialog ui-dialog--wide" id="ui-dlg-git-worktree" data-ui="common.dialog" aria-labelledby="ui-dlg-git-worktree-title">
+  <form method="dialog" class="ui-dialog__form">
+    <header class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="ui-dlg-git-worktree-title" data-i18n="git.worktree.title">工作树管理</h2>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-git-worktree-close-x" data-action="app.dialog.close" data-dialog="ui-dlg-git-worktree" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+    </header>
+    <div class="ui-dialog__body">
+      <div class="dialog-form-stack">
+        <div class="ui-table-wrap dialog-table-wrap" data-ui="common.table">
+          <table class="ui-table" id="ui-git-worktree-table" data-list="git_worktrees">
+            <thead>
+              <tr>
+                <th data-column="path" scope="col"><span data-i18n="table.git_worktrees.path">路径</span></th>
+                <th data-column="branch" scope="col"><span data-i18n="table.git_worktrees.branch">分支</span></th>
+                <th data-column="head" scope="col"><span data-i18n="table.git_worktrees.head">HEAD</span></th>
+                <th data-column="state" scope="col"><span data-i18n="table.git_worktrees.state">状态备注</span></th>
+                <th data-column="registered" scope="col"><span data-i18n="table.git_worktrees.registered">已登记产品</span></th>
+              </tr>
+            </thead>
+            <tbody id="ui-git-worktree-body" data-bind="git.worktree.body"></tbody>
+          </table>
+        </div>
+        <!-- [可改] 新建工作树内联表单（Phase 2 点「新建…」展开） -->
+        <section class="dialog-inline-form" id="ui-git-worktree-create-form" data-ui="git.worktree.createform" hidden>
+          <span class="ui-field__label" data-i18n="git.worktree.createForm.title">新建工作树</span>
+          <input class="ui-input" id="ui-git-worktree-new-path" type="text" autocomplete="off" data-i18n-placeholder="git.worktree.createForm.path" placeholder="工作树路径">
+          <input class="ui-input" id="ui-git-worktree-new-branch" type="text" autocomplete="off" data-i18n-placeholder="git.worktree.createForm.branch" placeholder="分支（已有或新建）">
+          <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-git-worktree-create-confirm" data-action="git.worktree.create-confirm" data-i18n="git.worktree.createForm.confirm">创建</button>
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-git-worktree-create-cancel" data-action="git.worktree.create-cancel" data-i18n="git.worktree.createForm.cancel">取消</button>
+        </section>
+        <p class="panel__hint" data-i18n="git.worktree.hint">移除默认不强删，失败后确认才 --force；新建的工作树会自动登记为产品（Phase 2 接入）。</p>
+      </div>
+    </div>
+    <footer class="ui-dialog__footer">
+      <div class="dialog-buttons dialog-buttons--footer">
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-git-worktree-create" data-action="git.worktree.create" data-i18n="git.worktree.create">新建…</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-git-worktree-remove" data-action="git.worktree.remove" data-i18n="git.worktree.remove">移除</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-git-worktree-prune" data-action="git.worktree.prune" data-i18n="git.worktree.prune">清理</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-git-worktree-repair" data-action="git.worktree.repair" data-i18n="git.worktree.repair">修复</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-git-worktree-register" data-action="git.worktree.register" data-i18n="git.worktree.register">登记为产品</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-git-worktree-refresh" data-action="git.worktree.refresh" data-i18n="git.worktree.refresh">刷新</button>
+      </div>
+      <span class="ui-spacer"></span>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-git-worktree-close" data-action="app.dialog.close" data-dialog="ui-dlg-git-worktree" data-i18n="git.worktree.close">关闭</button>
+    </footer>
+  </form>
+</dialog>

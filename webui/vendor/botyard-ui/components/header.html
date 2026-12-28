@@ -1,0 +1,13 @@
+<!-- 组件：顶栏 header（共享片段，纯结构占位，不含任何业务字段） -->
+<!-- [可改] 顶栏标题/副标题：可改文案（data-i18n 键）与按钮数量；勿改 data-ui、id、data-action 锚点 -->
+<header class="ui-header" data-ui="common.header">
+  <div class="ui-header__brand">
+    <span class="ui-header__title" id="ui-common-header-title" data-i18n="common.header.title">应用标题</span>
+    <span class="ui-header__subtitle" id="ui-common-header-subtitle" data-i18n="common.header.subtitle">副标题占位</span>
+  </div>
+  <!-- [可改] 顶栏操作按钮：实际动作名由各工具在 actions.js 中注册 -->
+  <div class="ui-header__actions">
+    <button type="button" class="ui-btn ui-btn--ghost" id="ui-common-header-refresh" data-action="demo.refresh" data-i18n="common.header.refresh">刷新</button>
+    <button type="button" class="ui-btn ui-btn--ghost" id="ui-common-header-settings" data-action="demo.open-settings" data-i18n="common.header.settings">设置</button>
+  </div>
+</header>

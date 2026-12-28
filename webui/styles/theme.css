@@ -1,0 +1,48 @@
+/* ==========================================================================
+   build-gui 主题覆盖（webui/styles/theme.css）
+   --------------------------------------------------------------------------
+   本文件是 build-gui 的「tokens 覆盖」文件：
+     - 只放 CSS 变量（颜色 / 字体 / 圆角 / 间距 / 日志配色），不放组件选择器；
+     - 颜色字面量只允许出现在本文件与 vendor tokens/theme.css 中；
+       其余 CSS（layout.css / components.css / vendor components.css）只能 var(--color-*)；
+     - 初始值对齐现有 tkinter 版调色板（buildgui/ui.py:105-110）与日志配色（ui.py:406-423），
+       与共享 kit 的 tokens/theme.css 默认值保持一致，方便老板在这里直接调色；
+     - 使用 :root:not([data-theme="dark"]) 限定浅色主题，避免覆盖共享 kit 的深色主题变量。
+   老板可改：下面的颜色 / 字号数值；改完刷新 preview.html 即可看到变化。
+   ========================================================================== */
+
+:root:not([data-theme="dark"]) {
+  /* --- 基础调色板（对齐旧版 tk palette） --- */
+  --color-bg: #eef1f6;
+  --color-card: #ffffff;
+  --color-border: #c3cad6;
+  --color-text: #111827;
+  --color-muted: #4b5563;
+  --color-accent: #1d4ed8;
+  --color-accent-dark: #1e40af;
+  --color-hover: #dfe8ff;
+  --color-tab: #e3e8f1;
+
+  /* --- 日志面板配色（对齐旧版日志 tag：err/warn/ok/cmd/info/out） --- */
+  --color-log-bg: #111111;
+  --color-log-text: #dddddd;
+  --color-log-err: #ff6b6b;
+  --color-log-warn: #ffb454;
+  --color-log-ok: #7ee787;
+  --color-log-cmd: #79c0ff;
+  --color-log-info: #a8b3c4;
+  --color-log-out: #dddddd;
+  --color-log-time: #8b949e;
+
+  /* --- 字体栈（只用本机系统字体，不引入网络字体） --- */
+  --font-ui: "Microsoft YaHei UI", "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
+  --font-mono: Consolas, "Cascadia Mono", "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+}
+
+/* build-gui 额外补充的语义变量（沿用共享 token，不新增颜色字面量） */
+:root {
+  --color-code-bg: var(--color-log-bg);
+  --color-code-text: var(--color-log-text);
+  --color-selected-bg: var(--color-hover);
+  --color-selected-border: var(--color-accent);
+}

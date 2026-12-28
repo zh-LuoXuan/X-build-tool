@@ -1,0 +1,73 @@
+<!-- ==========================================================================
+     build-gui VS Code 页片段（webui/pages/vscode.html）
+     --------------------------------------------------------------------------
+     - 产品选择、变体表格（档位/优化等级/自定义/还原/LTO/printf 浮点/attach/说明）、
+       选项与预览区（CMakePresets.json / tasks.json / launch.json）、操作按钮；
+     - HTML 片段（不含 <script>），由 app.js 注入 data-view="vscode" 容器。
+     - 老板可改：带 [可改] 注释的区块；勿改 id / data-ui / data-action / data-i18n 键。
+     - Phase 1 只做静态骨架与占位交互；预览/生成/恢复/清理在 Phase 2 接入。
+     ========================================================================== -->
+
+<section class="vscode-layout" id="ui-vscode-page" data-ui="vscode.page">
+  <!-- [可改] 产品选择与刷新 -->
+  <div class="vscode-toolbar panel" id="ui-vscode-product-bar" data-ui="vscode.panel.product">
+    <label class="ui-field__label" for="ui-vscode-product-select" data-i18n="vscode.product">产品</label>
+    <select class="ui-select" id="ui-vscode-product-select" data-bind="vscode.product.select" data-i18n-aria-label="vscode.productSelect.label" aria-label="选择 VS Code 页签产品"></select>
+    <button type="button" class="ui-btn ui-btn--sm" id="ui-vscode-product-refresh" data-action="vscode.product.refresh" data-i18n="vscode.refresh">刷新</button>
+    <p class="panel__hint" id="ui-vscode-hint" data-i18n="vscode.hint">优化变量按产品自动识别；生成会在 CMakePresets.json 追加 &lt;variant&gt;-&lt;档位&gt;-&lt;等级&gt; 这类 preset（Debug 档仍 &lt;variant&gt;-debug-&lt;等级&gt;，不改团队默认档）。</p>
+  </div>
+
+  <div class="notice notice--warn" id="ui-vscode-warnings" data-ui="vscode.notice.warning" data-i18n="vscode.warning.o2" hidden>注意：当前变体 Release 使用 -O2 可能存在运行异常风险（静态示例提示）。</div>
+
+  <!-- [勿改] 变体表格：data-list="vscode_variants" 与 config tables.vscode_variants 列一致 -->
+  <section class="panel" id="ui-vscode-variants-panel" data-ui="vscode.panel.variants">
+    <header class="panel__header">
+      <h2 class="panel__title" data-i18n="vscode.variants.title">优化设置（每个变体一行）</h2>
+      <span class="ui-muted" id="ui-vscode-counts" data-bind="vscode.counts"></span>
+    </header>
+    <div class="ui-table-wrap vscode-variants-wrap" data-ui="common.table">
+      <table class="ui-table" id="ui-vscode-variants-table" data-list="vscode_variants">
+        <thead>
+          <tr>
+            <th data-column="variant" scope="col"><span data-i18n="table.vscode_variants.variant">变体</span></th>
+            <th data-column="profile" scope="col"><span data-i18n="table.vscode_variants.profile">档位</span></th>
+            <th data-column="level" scope="col"><span data-i18n="table.vscode_variants.level">优化等级</span></th>
+            <th data-column="custom" scope="col"><span data-i18n="table.vscode_variants.custom">自定义</span></th>
+            <th data-column="restore" scope="col"><span data-i18n="table.vscode_variants.restore">还原</span></th>
+            <th data-column="lto" scope="col"><span data-i18n="table.vscode_variants.lto">LTO</span></th>
+            <th data-column="printf_float" scope="col"><span data-i18n="table.vscode_variants.printf_float">printf 浮点</span></th>
+            <th data-column="attach" scope="col"><span data-i18n="table.vscode_variants.attach">生成 attach</span></th>
+            <th data-column="note" scope="col"><span data-i18n="table.vscode_variants.note">说明</span></th>
+          </tr>
+        </thead>
+        <!-- [勿改] 数据行由 app.js 渲染（含档位/等级下拉与自定义/还原按钮） -->
+        <tbody id="ui-vscode-variants-body" data-bind="vscode.variants.body"></tbody>
+      </table>
+    </div>
+    <div class="ui-empty" id="ui-vscode-variants-empty" data-ui="common.empty-state" hidden>
+      <p class="ui-empty__title" data-i18n="vscode.variants.empty">暂无变体</p>
+      <p class="ui-empty__desc" data-i18n="common.phase1.noData">当前场景没有可显示的数据。</p>
+    </div>
+  </section>
+
+  <!-- [可改] 操作按钮组：预览 / 生成到工程 / 恢复备份 / 清理生成项 / 复制 launch.json -->
+  <div class="ui-btn-row" id="ui-vscode-actions">
+    <button type="button" class="ui-btn ui-btn--primary" id="ui-vscode-preview-btn" data-action="vscode.preview" data-i18n="vscode.preview">预览</button>
+    <button type="button" class="ui-btn" id="ui-vscode-generate" data-action="vscode.generate" data-i18n="vscode.generate">生成到工程</button>
+    <button type="button" class="ui-btn" id="ui-vscode-restore" data-action="vscode.restore" data-i18n="vscode.restore">恢复备份</button>
+    <button type="button" class="ui-btn" id="ui-vscode-cleanup" data-action="vscode.cleanup" data-i18n="vscode.cleanup">清理本工具生成项</button>
+    <button type="button" class="ui-btn" id="ui-vscode-copy-launch" data-action="vscode.copy-launch" data-i18n="vscode.copyLaunch">复制 launch.json</button>
+  </div>
+
+  <!-- [勿改] 预览区：三文件切换 + 内容显示（Phase 1 显示 mock 示例文本） -->
+  <section class="panel vscode-preview-panel" id="ui-vscode-preview-panel" data-ui="vscode.panel.preview">
+    <nav class="ui-tabs" id="ui-vscode-preview-tabs" data-ui="common.tabs" role="tablist" data-i18n-aria-label="vscode.preview.tabs.label" aria-label="预览文件切换">
+      <button type="button" class="ui-tab is-active" id="ui-vscode-preview-tab-presets" role="tab" aria-selected="true" aria-controls="ui-vscode-preview-presets" data-action="vscode.preview.tab" data-tab="presets" data-i18n="vscode.preview.tab.presets">CMakePresets.json</button>
+      <button type="button" class="ui-tab" id="ui-vscode-preview-tab-tasks" role="tab" aria-selected="false" aria-controls="ui-vscode-preview-tasks" data-action="vscode.preview.tab" data-tab="tasks" data-i18n="vscode.preview.tab.tasks">tasks.json</button>
+      <button type="button" class="ui-tab" id="ui-vscode-preview-tab-launch" role="tab" aria-selected="false" aria-controls="ui-vscode-preview-launch" data-action="vscode.preview.tab" data-tab="launch" data-i18n="vscode.preview.tab.launch">launch.json</button>
+    </nav>
+    <pre class="code-preview vscode-code-preview" id="ui-vscode-preview-presets" data-ui="vscode.preview.presets" data-bind="vscode.preview.presets"></pre>
+    <pre class="code-preview vscode-code-preview" id="ui-vscode-preview-tasks" data-ui="vscode.preview.tasks" data-bind="vscode.preview.tasks" hidden></pre>
+    <pre class="code-preview vscode-code-preview" id="ui-vscode-preview-launch" data-ui="vscode.preview.launch" data-bind="vscode.preview.launch" hidden></pre>
+  </section>
+</section>

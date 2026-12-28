@@ -1,0 +1,19 @@
+[
+  "demo.refresh",
+  "demo.open-settings",
+  "demo.tab.select",
+  "demo.table.select-all",
+  "demo.table.sort",
+  "demo.table.select-row",
+  "demo.primary",
+  "demo.secondary",
+  "demo.danger",
+  "demo.ghost",
+  "demo.dialog.close",
+  "demo.dialog.confirm",
+  "demo.log.copy-command",
+  "demo.log.copy-all",
+  "demo.log.clear",
+  "demo.log.open-diagnostic",
+  "demo.empty.add"
+]

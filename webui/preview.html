@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="preview.title">Botyard 构建工具 · 离线预览</title>
+  <!-- [勿改] 样式引用与正式页面一致（vendor 共享 kit + build-gui 覆盖）；只引用本地文件 -->
+  <link rel="stylesheet" href="vendor/botyard-ui/tokens/theme.css">
+  <link rel="stylesheet" href="styles/theme.css">
+  <link rel="stylesheet" href="vendor/botyard-ui/components/components.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+</head>
+<body class="app-body" data-mode="preview">
+  <!-- [勿改] file:// 直接打开时的提示（app.js 会在 file:// 下显示它并隐藏主界面，避免白屏） -->
+  <section class="ui-card file-warning" id="ui-preview-file-warning" data-ui="preview.filewarning" hidden>
+    <h1 class="file-warning__title" data-i18n="preview.fileWarning.title">请双击 preview.bat 打开预览</h1>
+    <p class="file-warning__desc" data-i18n="preview.fileWarning.desc">当前是用 file:// 直接打开 preview.html，浏览器会拦截本地 JSON / 页面片段的读取，界面无法加载。请回到 webui 目录双击 preview.bat（或运行 preview.ps1），它会用本机 Python 在 127.0.0.1 启动本地静态服务并自动打开预览页。</p>
+  </section>
+
+  <!-- [可改] 顶栏标题/副标题与按钮文案；勿改 id / data-ui / data-action -->
+  <header class="ui-header" id="ui-preview-header" data-ui="common.header">
+    <div class="ui-header__brand">
+      <span class="ui-header__title" id="ui-preview-title" data-i18n="preview.title">Botyard 构建工具 · 离线预览</span>
+      <span class="ui-header__subtitle" id="ui-preview-subtitle" data-i18n="preview.subtitle">Phase 1 静态骨架预览：无后端、无网络、无构建</span>
+    </div>
+    <div class="ui-header__actions">
+      <button type="button" class="ui-btn ui-btn--ghost" id="ui-preview-theme-toggle" data-action="preview.theme.toggle" data-i18n="preview.theme.toDark">切换深色主题</button>
+    </div>
+  </header>
+
+  <!-- [可改] 预览专用工具条：切换 mock 场景（?scenario=default|empty|error）与打开模态骨架；给老板看界面用 -->
+  <div class="preview-toolbar" id="ui-preview-toolbar" data-ui="preview.toolbar">
+    <div class="preview-toolbar__group">
+      <span class="preview-toolbar__label" data-i18n="preview.scenario.label">场景</span>
+      <button type="button" class="ui-btn ui-btn--sm is-active" id="ui-preview-scenario-default" data-action="preview.scenario.select" data-scenario="default" data-i18n="preview.scenario.default">默认</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-preview-scenario-empty" data-action="preview.scenario.select" data-scenario="empty" data-i18n="preview.scenario.empty">空数据</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-preview-scenario-error" data-action="preview.scenario.select" data-scenario="error" data-i18n="preview.scenario.error">错误</button>
+    </div>
+    <div class="preview-toolbar__group">
+      <span class="preview-toolbar__label" data-i18n="preview.dialogs.label">打开模态骨架</span>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-preview-open-products" data-action="preview.dialog.open" data-dialog="ui-dlg-products" data-i18n="preview.dialog.products">产品管理</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-preview-open-artifacts" data-action="preview.dialog.open" data-dialog="ui-dlg-artifacts" data-i18n="preview.dialog.artifacts">产物管理</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-preview-open-merge" data-action="preview.dialog.open" data-dialog="ui-dlg-merge" data-i18n="preview.dialog.merge">合并烧录</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-preview-open-git-branch" data-action="preview.dialog.open" data-dialog="ui-dlg-git-branch" data-i18n="preview.dialog.gitBranch">切换分支</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-preview-open-git-pull" data-action="preview.dialog.open" data-dialog="ui-dlg-git-pull" data-i18n="preview.dialog.gitPull">拉取</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-preview-open-git-commit" data-action="preview.dialog.open" data-dialog="ui-dlg-git-commit" data-i18n="preview.dialog.gitCommit">提交</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-preview-open-git-history" data-action="preview.dialog.open" data-dialog="ui-dlg-git-history" data-i18n="preview.dialog.gitHistory">历史</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-preview-open-git-worktree" data-action="preview.dialog.open" data-dialog="ui-dlg-git-worktree" data-i18n="preview.dialog.gitWorktree">工作树</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-preview-open-shortcuts" data-action="preview.dialog.open" data-dialog="ui-dlg-shortcuts" data-i18n="preview.dialog.shortcuts">快捷键</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-preview-open-dirbrowser" data-action="preview.dialog.open" data-dialog="ui-dlg-dir-browser" data-i18n="preview.dialog.dirbrowser">目录浏览</button>
+    </div>
+  </div>
+
+  <!-- [勿改] 四页签导航：与正式页面共用 app.view.select 动作 -->
+  <nav class="ui-tabs app-tabs" id="ui-preview-tabs" data-ui="common.tabs" role="tablist" data-i18n-aria-label="tabs.label" aria-label="主视图切换">
+    <button type="button" class="ui-tab is-active" id="ui-preview-tab-build" role="tab" aria-selected="true" aria-controls="ui-preview-view-build" data-action="app.view.select" data-tab="build" data-i18n="tabs.build">构建</button>
+    <button type="button" class="ui-tab" id="ui-preview-tab-env" role="tab" aria-selected="false" aria-controls="ui-preview-view-env" data-action="app.view.select" data-tab="env" data-i18n="tabs.env">环境</button>
+    <button type="button" class="ui-tab" id="ui-preview-tab-vscode" role="tab" aria-selected="false" aria-controls="ui-preview-view-vscode" data-action="app.view.select" data-tab="vscode" data-i18n="tabs.vscode">VS Code</button>
+    <button type="button" class="ui-tab" id="ui-preview-tab-cmake" role="tab" aria-selected="false" aria-controls="ui-preview-view-cmake" data-action="app.view.select" data-tab="cmake" data-i18n="tabs.cmake">CMake</button>
+  </nav>
+
+  <!-- [勿改] 主区：四个视图容器，页面片段由 app.js 从 pages/*.html 载入并注入 -->
+  <main class="app-main" id="ui-preview-main">
+    <section class="app-view" id="ui-preview-view-build" data-view="build" data-ui="app.view.build" role="tabpanel" aria-labelledby="ui-preview-tab-build"></section>
+    <section class="app-view" id="ui-preview-view-env" data-view="env" data-ui="app.view.env" role="tabpanel" aria-labelledby="ui-preview-tab-env" hidden></section>
+    <section class="app-view" id="ui-preview-view-vscode" data-view="vscode" data-ui="app.view.vscode" role="tabpanel" aria-labelledby="ui-preview-tab-vscode" hidden></section>
+    <section class="app-view" id="ui-preview-view-cmake" data-view="cmake" data-ui="app.view.cmake" role="tabpanel" aria-labelledby="ui-preview-tab-cmake" hidden></section>
+  </main>
+
+  <!-- [勿改] 离线预览的全局日志面板（构建页显示，其他页签由 app.js 隐藏） -->
+  <section class="app-log-shell" id="ui-preview-log-shell" data-shell-log data-ui="app.logshell">
+    <div class="ui-log-panel" id="ui-preview-log-panel" data-ui="common.log-panel">
+      <div class="ui-log-panel__toolbar">
+        <span class="ui-log-panel__title" data-i18n="common.log.title">日志</span>
+        <div class="ui-log-panel__actions">
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-preview-log-clear" data-action="build.log.clear" data-i18n="common.log.clear">清空</button>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-preview-log-copy-command" data-action="build.log.copy-command" data-i18n="common.log.copyCommand">复制命令</button>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-preview-log-copy-all" data-action="build.log.copy-all" data-i18n="common.log.copyAll">复制日志</button>
+          <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-preview-log-open-dir" data-action="build.log.open-dir" data-i18n="common.log.openDir">日志目录</button>
+          <label class="ui-check ui-log-panel__auto" for="ui-preview-log-auto">
+            <input class="ui-checkbox" id="ui-preview-log-auto" type="checkbox" data-bind="log.auto" checked>
+            <span data-i18n="common.log.autoScroll">自动滚动</span>
+          </label>
+        </div>
+      </div>
+      <div class="ui-log" id="ui-preview-log-body" data-ui="common.log" data-bind="log.body" role="log" aria-live="polite" tabindex="0"></div>
+    </div>
+  </section>
+
+  <!-- [勿改] 状态栏：状态文字 / 进度 / 错误与警告计数 -->
+  <footer class="ui-statusbar app-statusbar" id="ui-preview-statusbar" data-ui="common.statusbar">
+    <span class="ui-statusbar__text" id="ui-preview-status-text" data-bind="status.text" data-i18n="status.ready">就绪</span>
+    <div class="ui-progress ui-statusbar__progress" id="ui-preview-progress" data-ui="common.progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="ui-progress__bar" id="ui-preview-progress-bar" data-bind="status.progress"></div>
+    </div>
+    <span class="ui-statusbar__count ui-statusbar__count--error" id="ui-preview-errors" data-bind="status.errors">
+      <span data-i18n="common.statusbar.errors">错误</span>: <span id="ui-preview-error-count" data-bind="status.error-count">0</span>
+    </span>
+    <span class="ui-statusbar__count ui-statusbar__count--warn" id="ui-preview-warnings" data-bind="status.warnings">
+      <span data-i18n="common.statusbar.warnings">警告</span>: <span id="ui-preview-warning-count" data-bind="status.warning-count">0</span>
+    </span>
+  </footer>
+
+  <!-- [勿改] 模态容器：dialogs/*.html 片段由 app.js 注入；原生 <dialog> 由 ui-core.js 开关 -->
+  <div id="ui-preview-dialog-host" data-mount="dialogs" data-ui="app.dialoghost"></div>
+
+  <!-- [勿改] Toast 容器 -->
+  <div class="ui-toast-stack" id="ui-preview-toasts" data-ui="common.toast.stack" role="region" aria-label="通知"></div>
+
+  <!-- [勿改] 经典脚本加载顺序（与 index.html 一致）；禁止 ES module / 内联脚本 -->
+  <script src="vendor/botyard-ui/js/ui-core.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/mock.js"></script>
+  <script src="js/actions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
