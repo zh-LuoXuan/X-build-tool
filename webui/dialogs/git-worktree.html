@@ -30,15 +30,27 @@
             <tbody id="ui-git-worktree-body" data-bind="git.worktree.body"></tbody>
           </table>
         </div>
-        <!-- [可改] 新建工作树内联表单（Phase 2 点「新建…」展开） -->
+        <!-- [可改] 新建工作树内联表单（点「新建…」展开） -->
         <section class="dialog-inline-form" id="ui-git-worktree-create-form" data-ui="git.worktree.createform" hidden>
           <span class="ui-field__label" data-i18n="git.worktree.createForm.title">新建工作树</span>
-          <input class="ui-input" id="ui-git-worktree-new-path" type="text" autocomplete="off" data-i18n-placeholder="git.worktree.createForm.path" placeholder="工作树路径">
+          <select class="ui-select" id="ui-git-worktree-new-base" data-i18n-aria-label="git.worktree.createForm.base" aria-label="基准分支"></select>
+          <label class="ui-check" for="ui-git-worktree-new-branch-flag">
+            <input class="ui-checkbox" id="ui-git-worktree-new-branch-flag" type="checkbox" checked>
+            <span data-i18n="git.worktree.createForm.newBranch">新建分支</span>
+          </label>
           <input class="ui-input" id="ui-git-worktree-new-branch" type="text" autocomplete="off" data-i18n-placeholder="git.worktree.createForm.branch" placeholder="分支（已有或新建）">
+          <input class="ui-input" id="ui-git-worktree-new-path" type="text" autocomplete="off" data-i18n-placeholder="git.worktree.createForm.path" placeholder="工作树路径">
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-git-worktree-browse-path" data-action="git.worktree.browse-path" data-i18n="git.worktree.createForm.browse">浏览…</button>
+          <label class="ui-check" for="ui-git-worktree-new-register">
+            <input class="ui-checkbox" id="ui-git-worktree-new-register" type="checkbox" checked>
+            <span data-i18n="git.worktree.createForm.register">创建后登记为产品</span>
+          </label>
           <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-git-worktree-create-confirm" data-action="git.worktree.create-confirm" data-i18n="git.worktree.createForm.confirm">创建</button>
           <button type="button" class="ui-btn ui-btn--sm" id="ui-git-worktree-create-cancel" data-action="git.worktree.create-cancel" data-i18n="git.worktree.createForm.cancel">取消</button>
         </section>
-        <p class="panel__hint" data-i18n="git.worktree.hint">移除默认不强删，失败后确认才 --force；新建的工作树会自动登记为产品（Phase 2 接入）。</p>
+        <p class="panel__hint" id="ui-git-worktree-create-status" data-bind="git.worktree.createStatus"></p>
+        <p class="panel__hint" data-i18n="git.worktree.hint">移除默认不强删，失败后确认才 --force；新建的工作树可自动登记为产品。</p>
+        <p class="panel__hint" id="ui-git-worktree-status" data-bind="git.worktree.status"></p>
       </div>
     </div>
     <footer class="ui-dialog__footer">

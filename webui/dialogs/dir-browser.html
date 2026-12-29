@@ -4,7 +4,7 @@
      - 盘符下拉 / 上一级 / 路径输入 + 转到 / 子目录列表（多选骨架）/ 添加选中目录 /
        添加当前目录 / 取消；供「添加工程…」「投递根目录」「CMake 添加目录/文件」
        「产物粘贴到…/导出到…」「skills 仓库目录」等复用（Phase 2 接入 /api/fs/list）。
-     - HTML 片段（不含 <script>）；Phase 1 只做静态骨架与占位交互。
+     - HTML 片段（不含 <script>）；Phase 2b：/api/fs/list 真实浏览与多选（views/dir_browser.js）。
      - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
      ========================================================================== -->
 
@@ -23,10 +23,11 @@
           <input class="ui-input" id="ui-dirbrowser-path" type="text" autocomplete="off" data-bind="dirbrowser.path" data-i18n-placeholder="dirbrowser.pathPlaceholder" placeholder="输入目录路径后回车">
           <button type="button" class="ui-btn ui-btn--sm" id="ui-dirbrowser-go" data-action="dirbrowser.go" data-i18n="dirbrowser.go">转到</button>
         </div>
-        <p class="panel__hint" data-i18n="dirbrowser.hint">按住 Ctrl 点选多个、Shift 连选、双击进入文件夹；已登记工程与失效工作树会自动隐藏。</p>
-        <!-- [勿改] 子目录列表（由 app.js 渲染，节点带 data-action="dirbrowser.entry.open"） -->
+        <p class="panel__hint" id="ui-dirbrowser-hint" data-i18n="dirbrowser.hint">按住 Ctrl 点选多个、Shift 连选、双击进入文件夹；已登记工程与失效工作树会自动隐藏。</p>
+        <!-- [勿改] 子目录/文件列表（由 views/dir_browser.js 渲染，节点带 data-action="dirbrowser.entry.open"） -->
         <ul class="artifact-tree" id="ui-dirbrowser-list" data-ui="dirbrowser.list" data-bind="dirbrowser.list"></ul>
         <p class="panel__hint" id="ui-dirbrowser-empty" data-i18n="dirbrowser.empty" hidden>当前目录没有子目录</p>
+        <p class="panel__hint" id="ui-dirbrowser-status" data-bind="dirbrowser.status"></p>
       </div>
     </div>
     <footer class="ui-dialog__footer">

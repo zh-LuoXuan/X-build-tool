@@ -49,6 +49,9 @@
           <span class="ui-muted" id="ui-artifacts-selected-count" data-bind="artifacts.selected">已选 0 个（0 个目录）</span>
         </div>
 
+        <!-- [可改] 状态与剪贴板提示 -->
+        <p class="panel__hint" id="ui-artifacts-status" data-bind="artifacts.status"></p>
+
         <div class="dialog-split" id="ui-artifacts-split">
           <!-- [勿改] 左侧目录树（按产品分组 / 其他；节点由 app.js 渲染） -->
           <div class="dialog-column" id="ui-artifacts-tree-panel" data-ui="artifacts.panel.tree">
@@ -63,11 +66,11 @@
                 <thead>
                   <tr>
                     <th class="ui-table__select" data-column="select" scope="col"><span data-i18n="table.artifacts.select">选</span></th>
-                    <th data-column="name" scope="col"><span data-i18n="table.artifacts.name">名称</span></th>
-                    <th data-column="size" scope="col"><span data-i18n="table.artifacts.size">大小</span></th>
-                    <th data-column="modified" scope="col"><span data-i18n="table.artifacts.modified">修改时间</span></th>
-                    <th data-column="variant" scope="col"><span data-i18n="table.artifacts.variant">变体</span></th>
-                    <th data-column="profile" scope="col"><span data-i18n="table.artifacts.profile">档位</span></th>
+                    <th data-column="name" scope="col" data-action="artifacts.sort" data-sort="name" data-i18n-title="artifacts.sortName"><span data-i18n="table.artifacts.name">名称</span></th>
+                    <th data-column="size" scope="col" data-action="artifacts.sort" data-sort="size" data-i18n-title="artifacts.sortSize"><span data-i18n="table.artifacts.size">大小</span></th>
+                    <th data-column="modified" scope="col" data-action="artifacts.sort" data-sort="mtime" data-i18n-title="artifacts.sortModified"><span data-i18n="table.artifacts.modified">修改时间</span></th>
+                    <th data-column="variant" scope="col" data-action="artifacts.sort" data-sort="variant" data-i18n-title="artifacts.sortVariant"><span data-i18n="table.artifacts.variant">变体</span></th>
+                    <th data-column="profile" scope="col" data-action="artifacts.sort" data-sort="profile" data-i18n-title="artifacts.sortProfile"><span data-i18n="table.artifacts.profile">档位</span></th>
                   </tr>
                 </thead>
                 <tbody id="ui-artifacts-body" data-bind="artifacts.body"></tbody>
@@ -96,6 +99,8 @@
         <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-system-paste" data-action="artifacts.system-paste" data-i18n="artifacts.systemPaste">系统粘贴</button>
         <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-paste-to" data-action="artifacts.paste-to" data-i18n="artifacts.pasteTo">粘贴到…</button>
         <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-export-to" data-action="artifacts.export-to" data-i18n="artifacts.exportTo">导出到…</button>
+        <!-- 拖入替代：目录浏览器选本地文件 → 写入服务端剪贴板 → 选目标目录粘贴 -->
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-add-files" data-action="artifacts.add-files" data-i18n="artifacts.addFiles">添加文件…</button>
         <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-copy-path" data-action="artifacts.copy-path" data-i18n="artifacts.copyPath">复制路径</button>
         <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-select-all" data-action="artifacts.select-all" data-i18n="artifacts.selectAll">全选当前</button>
         <button type="button" class="ui-btn ui-btn--sm" id="ui-artifacts-clear-select" data-action="artifacts.clear-select" data-i18n="artifacts.clearSelect">清空选择</button>

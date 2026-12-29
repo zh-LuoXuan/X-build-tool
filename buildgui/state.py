@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sys
+import threading
+import time
 from pathlib import Path
 
 
@@ -67,4 +70,44 @@ def load_state(path: Path = STATE_FILE) -> dict:
 
 
 def save_state(state: dict, path: Path = STATE_FILE) -> None:
-    Path(path).write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    """原子写状态文件：同目录临时文件写完再 os.replace。
+
+    保持原签名与输出格式（ensure_ascii=False, indent=2），旧 Tk 版可原样读回；
+    写失败时清理临时文件并抛 OSError，原状态文件保持不动（冻结决定 #7）。
+    """
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(state, ensure_ascii=False, indent=2)
+    # 临时文件名带 pid/线程号，避免并发写同一状态文件时互相覆盖临时文件
+    temp = target.with_name(f".{target.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        temp.write_text(text, encoding="utf-8")
+        os.replace(temp, target)
+    except OSError:
+        try:
+            temp.unlink()
+        except OSError:
+            pass
+        raise
+
+
+def backup_state(path: Path | None = None, backup_dir: Path | None = None) -> Path | None:
+    """把现有状态文件复制一份到 cache_dir()/backups/state-<时间戳>.json。
+
+    首次 Web 版写盘前调用（冻结决定 #7）：文件不存在返回 None；备份失败向上抛
+    OSError，由调用方决定是否只记警告（启动阶段不阻塞）。同一秒内多次备份
+    自动追加序号，绝不覆盖已有备份。
+    """
+    source = Path(path) if path is not None else STATE_FILE
+    if not source.is_file():
+        return None
+    folder = Path(backup_dir) if backup_dir is not None else cache_dir() / "backups"
+    folder.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    target = folder / f"state-{stamp}.json"
+    counter = 2
+    while target.exists():
+        target = folder / f"state-{stamp}-{counter}.json"
+        counter += 1
+    shutil.copy2(source, target)
+    return target

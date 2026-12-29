@@ -2,7 +2,7 @@
      模态片段：Git 拉取（webui/dialogs/git-pull.html）
      --------------------------------------------------------------------------
      - 当前分支 / 上游、三策略单选（仅快进/合并/变基）、拉取/关闭、脏工作区提示；
-     - HTML 片段（不含 <script>）；Phase 1 只做静态骨架与占位交互。
+     - Phase 2b：/api/git/status + /api/git/pull 真实交互（views/git.js）。
      - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
      ========================================================================== -->
 
@@ -26,7 +26,7 @@
         <fieldset class="ui-stack" id="ui-git-pull-strategies">
           <legend class="ui-field__label" data-i18n="git.pull.strategy">策略</legend>
           <label class="ui-check" for="ui-git-pull-ff-only">
-            <input class="ui-checkbox" id="ui-git-pull-ff-only" type="radio" name="ui-git-pull-strategy" value="ff-only" checked>
+            <input class="ui-checkbox" id="ui-git-pull-ff-only" type="radio" name="ui-git-pull-strategy" value="ff" checked>
             <span data-i18n="git.pull.ffOnly">仅快进（默认）</span>
           </label>
           <label class="ui-check" for="ui-git-pull-merge">
@@ -38,7 +38,8 @@
             <span data-i18n="git.pull.rebase">变基</span>
           </label>
         </fieldset>
-        <p class="panel__hint" data-i18n="git.pull.dirtyHint">工作区有未提交修改时直接拦下（静态示例）。</p>
+        <p class="panel__hint" data-i18n="git.pull.dirtyHint">工作区有未提交修改时服务端会直接拒绝（先提交或 stash 再拉取）；三种策略分别对应 --ff-only / --no-rebase / --rebase。</p>
+        <p class="panel__hint" id="ui-git-pull-status" data-bind="git.pull.status"></p>
       </div>
     </div>
     <footer class="ui-dialog__footer">

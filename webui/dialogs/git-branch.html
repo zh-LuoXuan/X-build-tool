@@ -2,7 +2,8 @@
      模态片段：Git 分支切换（webui/dialogs/git-branch.html）
      --------------------------------------------------------------------------
      - 当前分支、分支表（data-list="git_branches"：branch/kind）、切换/刷新/关闭；
-     - HTML 片段（不含 <script>）；Phase 1 只做静态骨架与占位交互。
+     - Phase 2b：/api/git/branches + /api/git/switch 真实交互（views/git.js）；
+       脏工作区确认展示全部改动；受保护文件 409 protected_dirty_file 仅提示不重试。
      - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
      ========================================================================== -->
 
@@ -26,7 +27,8 @@
             <tbody id="ui-git-branch-body" data-bind="git.branch.body"></tbody>
           </table>
         </div>
-        <p class="panel__hint" data-i18n="git.branch.dirtyConfirm">工作区有未提交修改时会先询问是否 git stash 再切换（Phase 2 接入）。</p>
+        <p class="panel__hint" data-i18n="git.branch.dirtyConfirm">工作区有未提交修改时会先展示全部改动文件并询问是否先 stash（含未跟踪文件）再切换；若包含受保护文件 products/common/app/src/control.c，服务端会拒绝自动 stash 并提示手工处理。</p>
+        <p class="panel__hint" id="ui-git-branch-status" data-bind="git.branch.status"></p>
       </div>
     </div>
     <footer class="ui-dialog__footer">

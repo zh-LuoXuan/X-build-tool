@@ -30,8 +30,9 @@
             <tbody id="ui-shortcuts-body" data-bind="shortcuts.body"></tbody>
           </table>
         </div>
-        <p class="shortcut-capture-hint" id="ui-shortcuts-capture-hint" data-i18n="shortcuts.capture.hint">等待按键…（Esc 取消）</p>
+        <p class="shortcut-capture-hint" id="ui-shortcuts-capture-hint" data-i18n="shortcuts.capture.hint" hidden>等待按键…（Esc 取消）</p>
         <p class="panel__hint" data-i18n="shortcuts.webHint">Web 版无法可靠拦截的浏览器保留键（F5/F11/F12、Ctrl+W/T/N/L、Alt+F4）会在保存时提示。</p>
+        <p class="panel__hint" id="ui-shortcuts-status" data-bind="shortcuts.status"></p>
       </div>
     </div>
     <footer class="ui-dialog__footer">

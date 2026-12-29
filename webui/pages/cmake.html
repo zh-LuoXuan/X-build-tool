@@ -6,7 +6,7 @@
        缓存变量（表格 + 显示内部变量 + 应用并配置）；
      - HTML 片段（不含 <script>），由 app.js 注入 data-view="cmake" 容器。
      - 老板可改：带 [可改] 注释的区块；勿改 id / data-ui / data-action / data-i18n 键。
-     - Phase 1 只做静态骨架与占位交互；文件读取/保存/生成/配置在 Phase 2 接入。
+     - Phase 2b：文件树/编辑保存/注入配置/缓存变量全部接真实后端（views/cmake.js）。
      ========================================================================== -->
 
 <section class="env-layout" id="ui-cmake-page" data-ui="cmake.page">
@@ -54,10 +54,15 @@
           <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-editor-vscode" data-action="cmake.editor.vscode" data-i18n="cmake.editor.vscode">在 VS Code 打开</button>
         </div>
         <p class="panel__hint" id="ui-cmake-editor-readonly-hint" data-i18n="cmake.editor.readonlyHint">可编辑白名单：CMakeLists.txt、cmake/**/*.cmake、CMakePresets.json、CMakeUserPresets.json、tools/debug/*.cfg；其他文件只读。</p>
+        <p class="panel__hint" id="ui-cmake-editor-status" data-bind="cmake.editor.status" hidden></p>
         <div class="cmake-editor-area" id="ui-cmake-editor-area">
-          <!-- [勿改] 行号槽 + 文本编辑区：行号由 app.js 按文本行数填充 -->
+          <!-- [勿改] 行号槽 + 文本编辑区：行号由 views/cmake.js 按文本行数填充 -->
           <pre class="cmake-editor-gutter" id="ui-cmake-editor-gutter" aria-hidden="true" data-bind="cmake.editor.gutter"></pre>
-          <textarea class="ui-textarea cmake-editor-textarea" id="ui-cmake-editor" spellcheck="false" data-bind="cmake.editor.text" data-i18n-placeholder="cmake.editor.empty" placeholder="从左侧文件树双击选择一个文件。"></textarea>
+          <!-- 轻量 CMake 高亮覆盖层（只读/可编辑共用容器；可编辑时 textarea 文本透明显示覆盖层） -->
+          <div class="cmake-editor-code" id="ui-cmake-editor-code">
+            <pre class="cmake-editor-highlight" id="ui-cmake-editor-highlight" aria-hidden="true" hidden></pre>
+            <textarea class="ui-textarea cmake-editor-textarea" id="ui-cmake-editor" spellcheck="false" data-bind="cmake.editor.text" data-i18n-placeholder="cmake.editor.empty" placeholder="从左侧文件树双击选择一个文件。"></textarea>
+          </div>
         </div>
       </section>
 
@@ -109,6 +114,7 @@
           <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-inject-generate" data-action="cmake.inject.generate" data-i18n="cmake.inject.generate">生成</button>
           <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-cmake-inject-generate-configure" data-action="cmake.inject.generate-configure" data-i18n="cmake.inject.generateConfigure">生成并配置</button>
           <button type="button" class="ui-btn ui-btn--danger ui-btn--sm" id="ui-cmake-inject-remove" data-action="cmake.inject.remove" data-i18n="cmake.inject.removeAll">移除工具配置</button>
+          <span class="panel__hint" id="ui-cmake-inject-status" data-bind="cmake.inject.status"></span>
         </div>
       </section>
 
@@ -124,6 +130,8 @@
           <button type="button" class="ui-btn ui-btn--sm" id="ui-cmake-cache-refresh" data-action="cmake.cache.refresh" data-i18n="cmake.refresh">刷新</button>
           <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-cmake-cache-apply" data-action="cmake.cache.apply" data-i18n="cmake.cache.apply">应用并配置</button>
         </div>
+        <!-- [可改] 缓存改动/状态提示（来自 /api/cmake/cache 的 hint 与本地待应用改动计数） -->
+        <p class="panel__hint" id="ui-cmake-cache-status" data-bind="cmake.cache.status" hidden></p>
         <div class="ui-table-wrap cmake-cache-wrap" data-ui="common.table">
           <table class="ui-table" id="ui-cmake-cache-table" data-list="cmake_cache">
             <thead>

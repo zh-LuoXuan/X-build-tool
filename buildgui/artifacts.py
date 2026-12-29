@@ -229,3 +229,79 @@ def system_paste_files() -> list[Path]:
         return result
     finally:
         user32.CloseClipboard()
+
+
+# ---------------------------------------------------------------- 产物归属/标签/冲突辅助
+# 以下函数从 Tk 的 artifacts_ui.py 上移到逻辑层（仅追加，不改旧函数语义），
+# 供 Web 版（Phase 2）与以后的 Tk 薄委托复用；每个函数注明原实现位置。
+
+def owner_of(path: Path, products: list):
+    """path 属于哪个产品（等价 `ArtifactManager._owner`，`artifacts_ui.py:247-256`）。
+
+    `products` 是 Product 对象列表（需有 `.root`）；按解析后的路径判断包含关系，
+    多个产品根重叠时取 root 字符串最长（最具体）的那个；不属于任何产品返回 None。
+    """
+    path = Path(path)
+    best = None
+    for product in products:
+        try:
+            path.resolve().relative_to(Path(product.root).resolve())
+        except ValueError:
+            continue
+        if best is None or len(str(product.root)) > len(str(best.root)):
+            best = product
+    return best
+
+
+def preset_of(path: Path, owner):
+    """从产物路径推断它所属的产品 preset（等价 `ArtifactManager._preset_of`，
+    `artifacts_ui.py:381-394`）。
+
+    `owner` 应是由 `owner_of(path, products)` 得到的产品对象（None 返回 None）。
+    支持 `build/<preset>/...` 与 `build/<Windows|Linux|Darwin>/<preset>/...` 两种布局；
+    不在 owner 的 `build/` 下或层数不够时返回 None。
+    """
+    if owner is None:
+        return None
+    try:
+        rel = Path(path).parent.relative_to(Path(owner.root) / "build")
+    except ValueError:
+        return None
+    parts = rel.parts
+    if not parts:
+        return None
+    if parts[0] in ("Windows", "Linux", "Darwin"):
+        return parts[1] if len(parts) > 1 else None
+    return parts[0]
+
+
+def labels_for_path(path: Path, products: list) -> tuple[str, str]:
+    """产物列表里的 (变体, 档位) 标签（等价 `ArtifactManager._labels`，
+    `artifacts_ui.py:396-404`）。
+
+    归属产品且能推断 preset 时查 `owner.entry(preset)` 的 `variant`/`profile`；
+    找到 preset 但查不到 entry 时返回 `(preset, "-")`；其余返回
+    `(path.parent.name, "-")`（与原实现完全一致）。
+    """
+    path = Path(path)
+    owner = owner_of(path, products)
+    preset = preset_of(path, owner)
+    if owner is not None and preset is not None:
+        entry = owner.entry(preset)
+        if entry is not None:
+            return entry.variant, entry.profile
+        return preset, "-"
+    return path.parent.name, "-"
+
+
+def conflict_names(paths: list[Path], target: Path) -> list[str]:
+    """粘贴/移动时目标目录里已存在的冲突文件名（等价 `ArtifactManager._resolve_conflicts`
+    的冲突列表部分，`artifacts_ui.py:711-714`）。
+
+    只做判定，不弹窗也不执行复制；后续把 `overwrite`/`rename` 选项交给
+    `copy_items` 执行。返回按输入顺序排列的冲突文件名列表（每个冲突输入路径一项，
+    同名不同目录会重复出现，与 Tk 版 `len(conflicts)` 口径一致）。
+    """
+    target = Path(target)
+    return [Path(path).name for path in paths
+            if (target / Path(path).name).exists()]

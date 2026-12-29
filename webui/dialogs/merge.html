@@ -3,7 +3,8 @@
      --------------------------------------------------------------------------
      - App 产品/preset 展示、Boot 变体下拉、app 基址输入与重置为链接脚本值、
        boot 产物 / app 产物 / 合并输出路径、警告区、合并 / 合并并烧录 / 重试结果区；
-     - HTML 片段（不含 <script>）；Phase 1 只做静态骨架与占位交互。
+     - Phase 2b：/api/merge/plan|merge|flash 真实交互（views/merge.js）；
+       烧录仅实现 UI/接口路径，验证时不触发真实硬件。
      - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
      ========================================================================== -->
 
@@ -18,6 +19,11 @@
         <div class="form-row">
           <span class="form-row__label" data-i18n="merge.app">App 产品</span>
           <span class="ui-input" id="ui-merge-app" data-bind="merge.app" aria-readonly="true"></span>
+        </div>
+        <!-- [可改] Boot 产品选择（候选为产品清单中的 BootLoader 工程；选中后联动变体下拉） -->
+        <div class="form-row" id="ui-merge-boot-product-row">
+          <label class="form-row__label" for="ui-merge-boot-product-select" data-i18n="merge.bootProduct">Boot 产品</label>
+          <select class="ui-select" id="ui-merge-boot-product-select" data-bind="merge.boot.product"></select>
         </div>
         <div class="form-row">
           <label class="form-row__label" for="ui-merge-boot-select" data-i18n="merge.bootVariant">Boot 变体</label>
@@ -47,12 +53,18 @@
 
         <div class="notice notice--warn" id="ui-merge-warnings" data-ui="merge.notice.warning" data-i18n="merge.warning.example" hidden>app 基址与链接脚本 FLASH ORIGIN 不一致（静态示例警告）。</div>
 
+        <!-- [可改] 合并/烧录状态与进度（烧录为后台 job，日志走底部全局日志面板） -->
+        <p class="panel__hint" id="ui-merge-status" data-bind="merge.status"></p>
+        <div class="ui-progress" id="ui-merge-progress" data-ui="merge.progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden>
+          <div class="ui-progress__bar"></div>
+        </div>
+
         <!-- [可改] 合并结果 / 失败重试区 -->
         <section class="panel" id="ui-merge-result-panel" data-ui="merge.panel.result" hidden>
           <h3 class="panel__title" data-i18n="merge.result.title">合并结果</h3>
           <pre class="dialog-preview" id="ui-merge-result" data-bind="merge.result" data-i18n="merge.result.placeholder">尚未合并。</pre>
           <div class="ui-btn-row">
-            <button type="button" class="ui-btn ui-btn--sm" id="ui-merge-retry" data-action="merge.retry" data-i18n="merge.retry">重试</button>
+            <button type="button" class="ui-btn ui-btn--sm" id="ui-merge-retry" data-action="merge.retry" data-i18n="merge.retry" hidden>重试</button>
           </div>
         </section>
       </div>

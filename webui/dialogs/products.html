@@ -30,7 +30,16 @@
           </table>
         </div>
 
-        <!-- [可改] 产品编辑表单（Phase 2 点「编辑…」/双击行时显示；静态骨架默认隐藏） -->
+        <!-- [可改] 待登记工程列表（扫描目录/发现未登记工程后勾选，再由「添加未登记工程…」写入 products.json） -->
+        <section class="panel" id="ui-products-pending-panel" data-ui="products.panel.pending">
+          <header class="panel__header">
+            <h3 class="panel__title" data-i18n="products.pending.title">未登记工程</h3>
+            <span class="ui-muted" data-i18n="products.pending.hint">勾选后点「添加未登记工程…」</span>
+          </header>
+          <ul class="artifact-tree" id="ui-products-pending-list" data-ui="products.pending.list"></ul>
+        </section>
+
+        <!-- [可改] 产品编辑表单（Phase 2 点「编辑…」/双击行时显示；默认隐藏） -->
         <section class="panel" id="ui-products-editor" data-ui="products.form.editor" hidden>
           <h3 class="panel__title" data-i18n="products.editor.title">编辑产品记录</h3>
           <div class="dialog-field-row">
@@ -51,7 +60,6 @@
               <select class="ui-select" id="ui-products-edit-kind">
                 <option value="team-dev">team-dev</option>
                 <option value="presets-only">presets-only</option>
-                <option value="git-only">git-only</option>
               </select>
             </div>
             <div class="ui-field">
@@ -70,6 +78,7 @@
         </section>
 
         <p class="panel__hint" id="ui-products-summary" data-bind="products.summary" data-i18n="products.summary">5 个产品；发现 2 个未登记工程（静态示例）</p>
+        <p class="panel__hint" id="ui-products-status" data-bind="products.status"></p>
       </div>
     </div>
     <footer class="ui-dialog__footer">

@@ -156,12 +156,20 @@ def kill_port_owner(port: int) -> bool:
 
 
 def open_console(bat: Path, title: str = "Botyard GDB") -> bool:
-    """在新控制台窗口打开脚本（用系统默认终端；bat 里自带 title 和 pause）。"""
-    if platform.system() != "Windows":
-        return False
+    """在新控制台窗口打开脚本（用系统默认终端；bat 里自带 title 和 pause）。
+
+    Windows 行为不变（`cmd.exe /c start "" <bat>`）；非 Windows（Linux）没有
+    cmd.exe/.bat 控制台，退化为用 `xdg-open` 打开脚本文件（不执行 .bat）。
+    Web 版不提供控制台（调试统一交 VS Code），此分支为 Phase 3 铺路。
+    """
+    if platform.system() == "Windows":
+        argv = ["cmd.exe", "/c", "start", "", str(bat)]
+        kwargs: dict = {"creationflags": CREATE_NO_WINDOW}
+    else:
+        argv = ["xdg-open", str(bat)]
+        kwargs = {}
     try:
-        subprocess.Popen(["cmd.exe", "/c", "start", "", str(bat)],
-                         creationflags=CREATE_NO_WINDOW)
+        subprocess.Popen(argv, **kwargs)
         return True
     except OSError:
         return False
@@ -174,25 +182,74 @@ def open_vscode(root: Path, file: Path | None = None) -> bool:
         return False
     target = str(file) if file else str(root)
     try:
-        subprocess.Popen(["cmd.exe", "/c", code, target],
-                         creationflags=CREATE_NO_WINDOW)
+        if platform.system() == "Windows":
+            # Windows 保持原实现：通过 cmd.exe /c 启动 code（code 可能是 .cmd 包装）。
+            subprocess.Popen(["cmd.exe", "/c", code, target],
+                             creationflags=CREATE_NO_WINDOW)
+        else:
+            # 非 Windows（Linux）：没有 cmd.exe，直接启动 code。
+            subprocess.Popen([code, target])
         return True
     except OSError:
         return False
 
 
 def open_editor(path: Path, line: int | None = None) -> bool:
-    """点日志里的报错跳到 VS Code；没有 code 就退回资源管理器。"""
+    """点日志里的报错跳到 VS Code；没有 code 就退回资源管理器（Linux：xdg-open）。"""
     code = shutil.which("code")
     target = f"{path}:{line}" if line else str(path)
     try:
         if code:
-            subprocess.Popen([code, "-g", target],
-                             creationflags=CREATE_NO_WINDOW)
+            if platform.system() == "Windows":
+                subprocess.Popen([code, "-g", target],
+                                 creationflags=CREATE_NO_WINDOW)
+            else:
+                # 非 Windows（Linux）：code 直启（参数语义与 Windows 分支一致）。
+                subprocess.Popen([code, "-g", target])
             return True
         if line is None and path.parent.is_dir():
-            subprocess.Popen(["explorer.exe", f"/select,{path}"])
+            if platform.system() == "Windows":
+                subprocess.Popen(["explorer.exe", f"/select,{path}"])
+            else:
+                # 非 Windows：xdg-open 不能像 explorer /select 那样高亮文件，
+                # 打开文件所在目录作为等价回退。
+                subprocess.Popen(["xdg-open", str(path.parent)])
             return True
     except OSError:
         return False
     return False
+
+
+def open_path(path: Path) -> bool:
+    """用系统默认程序打开文件（Windows `os.startfile` / Linux `xdg-open`）。
+
+    供 `/api/open`（target=file）与产物管理器「打开」使用（原 `ui.py:1881`、
+    `artifacts_ui.py:626`）；不做路径白名单校验，调用方必须先完成校验。
+    启动失败返回 False，不抛异常。
+    """
+    path = Path(path)
+    try:
+        if platform.system() == "Windows":
+            os.startfile(str(path))  # 只有 Windows 才有 os.startfile；非 Windows 走 xdg-open
+        else:
+            subprocess.Popen(["xdg-open", str(path)])
+        return True
+    except OSError:
+        return False
+
+
+def open_folder(path: Path) -> bool:
+    """在系统文件管理器里打开目录（Windows `explorer` / Linux `xdg-open`）。
+
+    等价 `artifacts_ui.py:630-638` 的 `_open_folder`，供 `/api/open`（target=folder）
+    与产物页「打开所在目录」使用；启动失败返回 False，不抛异常。
+    """
+    path = Path(path)
+    try:
+        if platform.system() == "Windows":
+            subprocess.Popen(["explorer", str(path)])
+        else:
+            subprocess.Popen(["xdg-open", str(path)])
+        return True
+    except OSError:
+        return False

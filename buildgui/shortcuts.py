@@ -42,20 +42,24 @@ def _alt_really_down() -> bool | None:
         return None
 
 
-def sequence_from_event(event) -> str:
-    """把 Tk KeyPress 事件变成规范化的按键序列；只按修饰键时返回空串。"""
-    keysym = getattr(event, "keysym", "")
+def normalize_key(keysym: str, ctrl: bool, alt: bool, shift: bool) -> str:
+    """把按键 + 修饰键归一化成规范按键序列（纯函数，不依赖 Tk 事件）。
+
+    从 `sequence_from_event` 的归一化部分抽取（等价 `shortcuts.py:45-66`）：
+    - 空 keysym 或只按了修饰键（`MODIFIER_KEYS`）返回空串；
+    - 修饰键顺序固定为 Control → Shift → Alt（与 Tk 版一致），
+      有修饰键时形如 `<Control-Shift-F8>`，无修饰键时返回键名本身；
+    - 单个字母统一大写（`k` → `K`），F 键/数字/符号保持原样。
+    Web 版（Phase 2）前端捕获 `{keysym, ctrl, alt, shift}` 后调用此函数，
+    结果与旧 Tk 捕获的序列一致，便于共用 `allowed`/`display`/`RESERVED` 校验。
+    """
     if not keysym or keysym in MODIFIER_KEYS:
         return ""
-    state = int(getattr(event, "state", 0) or 0)
     parts: list[str] = []
-    if state & 0x0004:
+    if ctrl:
         parts.append("Control")
-    if state & 0x0001:
+    if shift:
         parts.append("Shift")
-    alt = bool(state & 0x0008 or state & 0x20000)
-    if alt and _alt_really_down() is False:
-        alt = False
     if alt:
         parts.append("Alt")
     key = keysym
@@ -64,6 +68,20 @@ def sequence_from_event(event) -> str:
     if parts:
         return "<" + "-".join(parts + [key]) + ">"
     return key
+
+
+def sequence_from_event(event) -> str:
+    """把 Tk KeyPress 事件变成规范化的按键序列；只按修饰键时返回空串。"""
+    keysym = getattr(event, "keysym", "")
+    if not keysym or keysym in MODIFIER_KEYS:
+        return ""
+    state = int(getattr(event, "state", 0) or 0)
+    alt = bool(state & 0x0008 or state & 0x20000)
+    # Windows 上 state 的 0x20000 有时误报 Alt，只有查过确实没按下时才忽略；
+    # 非 Windows 的 _alt_really_down() 返回 None，不影响这里的判断。
+    if alt and _alt_really_down() is False:
+        alt = False
+    return normalize_key(keysym, bool(state & 0x0004), alt, bool(state & 0x0001))
 
 
 def core_key(sequence: str) -> str:

@@ -8,11 +8,11 @@
     "cmake": { "labelKey": "tabs.cmake", "visible": true, "order": 4 }
   },
   "panels": {
-    "build.products": { "visible": true, "width": 270 },
+    "build.products": { "visible": true, "width": 380 },
     "build.entries": { "visible": true, "width": 520 },
-    "build.probe": { "visible": true, "width": 300 },
+    "build.probe": { "visible": true, "width": 360 },
     "build.packet": { "visible": true },
-    "build.log": { "visible": true, "height": 220 },
+    "build.log": { "visible": true, "height": 260 },
     "statusbar": { "visible": true },
     "env.tools": { "visible": true },
     "env.install": { "visible": true },
@@ -47,12 +47,12 @@
       "labelKey": "vscode.variants.title",
       "columns": [
         { "key": "variant", "labelKey": "table.vscode_variants.variant", "width": 150, "sortable": false },
-        { "key": "profile", "labelKey": "table.vscode_variants.profile", "width": 100, "sortable": false },
-        { "key": "level", "labelKey": "table.vscode_variants.level", "width": 100, "sortable": false },
-        { "key": "custom", "labelKey": "table.vscode_variants.custom", "width": 80, "sortable": false },
-        { "key": "restore", "labelKey": "table.vscode_variants.restore", "width": 80, "sortable": false },
+        { "key": "profile", "labelKey": "table.vscode_variants.profile", "width": 92, "sortable": false },
+        { "key": "level", "labelKey": "table.vscode_variants.level", "width": 96, "sortable": false },
+        { "key": "custom", "labelKey": "table.vscode_variants.custom", "width": 84, "sortable": false },
+        { "key": "restore", "labelKey": "table.vscode_variants.restore", "width": 76, "sortable": false },
         { "key": "lto", "labelKey": "table.vscode_variants.lto", "width": 60, "sortable": false },
-        { "key": "printf_float", "labelKey": "table.vscode_variants.printf_float", "width": 90, "sortable": false },
+        { "key": "printf_float", "labelKey": "table.vscode_variants.printf_float", "width": 96, "sortable": false },
         { "key": "attach", "labelKey": "table.vscode_variants.attach", "width": 100, "sortable": false },
         { "key": "note", "labelKey": "table.vscode_variants.note", "width": 220, "sortable": false }
       ]
@@ -132,5 +132,53 @@
       ]
     }
   },
-  "shortcuts": {}
+  "shortcuts": {},
+
+  "updates": {
+    "currentVersion": "1.0.0",
+    "channel": "stable",
+    "checkOnStart": true,
+    "source": {
+      "type": "config",
+      "manifestUrl": "",
+      "apiRoute": "",
+      "note": "无真实远程更新源时：preview 由 mock.js 场景驱动（默认有新版本 / 空数据已是最新 / 错误场景检查失败）；正式模式在本配置读取版本与日志，manifestUrl 非空时（仅 http/https）会尝试 GET 该 JSON 清单并在失败时优雅降级为检查失败态；后续接入真实升级服务可在后端实现 /api/update/check|apply 并在 api.js 注册动作，再替换 views/about.js 的 resolveCheck()/updateNow()。"
+    },
+    "latest": {
+      "version": "1.0.0",
+      "releasedAt": "2026-12-29",
+      "notes": [
+        "about.changelog.1_0_0.1",
+        "about.changelog.1_0_0.2"
+      ],
+      "downloadUrl": ""
+    },
+    "changelog": [
+      {
+        "version": "1.0.0",
+        "date": "2026-12-29",
+        "items": [
+          "about.changelog.1_0_0.1",
+          "about.changelog.1_0_0.2"
+        ]
+      },
+      {
+        "version": "0.2.0",
+        "date": "2026-02-18",
+        "items": [
+          "about.changelog.0_2_0.1",
+          "about.changelog.0_2_0.2",
+          "about.changelog.0_2_0.3"
+        ]
+      },
+      {
+        "version": "0.1.0",
+        "date": "2026-01-02",
+        "items": [
+          "about.changelog.0_1_0.1",
+          "about.changelog.0_1_0.2"
+        ]
+      }
+    ]
+  }
 }

@@ -5,7 +5,8 @@
        选项与预览区（CMakePresets.json / tasks.json / launch.json）、操作按钮；
      - HTML 片段（不含 <script>），由 app.js 注入 data-view="vscode" 容器。
      - 老板可改：带 [可改] 注释的区块；勿改 id / data-ui / data-action / data-i18n 键。
-     - Phase 1 只做静态骨架与占位交互；预览/生成/恢复/清理在 Phase 2 接入。
+     - Phase 2b：产品上下文来自 /api/vscode/context；变体表格/预览三文件/
+       生成/恢复/清理/复制 launch.json 全部接真实后端（views/vscode.js）。
      ========================================================================== -->
 
 <section class="vscode-layout" id="ui-vscode-page" data-ui="vscode.page">
@@ -17,7 +18,7 @@
     <p class="panel__hint" id="ui-vscode-hint" data-i18n="vscode.hint">优化变量按产品自动识别；生成会在 CMakePresets.json 追加 &lt;variant&gt;-&lt;档位&gt;-&lt;等级&gt; 这类 preset（Debug 档仍 &lt;variant&gt;-debug-&lt;等级&gt;，不改团队默认档）。</p>
   </div>
 
-  <div class="notice notice--warn" id="ui-vscode-warnings" data-ui="vscode.notice.warning" data-i18n="vscode.warning.o2" hidden>注意：当前变体 Release 使用 -O2 可能存在运行异常风险（静态示例提示）。</div>
+  <div class="notice notice--warn" id="ui-vscode-warnings" data-ui="vscode.notice.warning" data-i18n="vscode.warning.o2" hidden>注意：当前变体/工程注释提示 -O2 可能导致运行异常，请谨慎选择。</div>
 
   <!-- [勿改] 变体表格：data-list="vscode_variants" 与 config tables.vscode_variants 列一致 -->
   <section class="panel" id="ui-vscode-variants-panel" data-ui="vscode.panel.variants">
@@ -57,6 +58,8 @@
     <button type="button" class="ui-btn" id="ui-vscode-restore" data-action="vscode.restore" data-i18n="vscode.restore">恢复备份</button>
     <button type="button" class="ui-btn" id="ui-vscode-cleanup" data-action="vscode.cleanup" data-i18n="vscode.cleanup">清理本工具生成项</button>
     <button type="button" class="ui-btn" id="ui-vscode-copy-launch" data-action="vscode.copy-launch" data-i18n="vscode.copyLaunch">复制 launch.json</button>
+    <!-- [可改] 状态提示（生成/恢复/复制的最近结果） -->
+    <span class="panel__hint" id="ui-vscode-status" data-bind="vscode.status"></span>
   </div>
 
   <!-- [勿改] 预览区：三文件切换 + 内容显示（Phase 1 显示 mock 示例文本） -->

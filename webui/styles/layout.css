@@ -45,28 +45,126 @@ body.app-body {
   display: none;
 }
 
+/* 视图纵向撑满主区：构建 / VS Code / CMake 页需要把内容区延伸到底部
+   （构建页底边到日志栏上沿；VS Code / CMake 页无日志栏，底边到状态栏上沿）。
+   app-main 是纵向 flex 容器，这里让这三个视图吃掉剩余高度，内部再按
+   「可伸缩区域 + 局部滚动容器」分配，避免内容结束后在下方留下大块空白。
+   环境页保持自然内容高度（app-main 自身滚动），不受此规则影响。
+   窄屏单栏堆叠时在 ≤1100px 媒体查询里恢复 flex: 0 0 auto，避免多张卡片被压进一屏。 */
+.app-view[data-view="build"],
+.app-view[data-view="vscode"],
+.app-view[data-view="cmake"] {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .app-log-shell {
   flex: 0 0 auto;
   padding: 0 var(--space-4) var(--space-3);
+  /* 第 9 批设计反馈：日志区域高度变量（默认 260px，与 ui.config.json 的 build.log.height 一致）。
+     拖动日志栏上沿时由 views/build.js 写入该变量；.ui-log 用它当高度（见 components.css），
+     body 是纵向 flex（header / tabs / app-main flex:1 / 日志 / 状态栏），
+     日志变高变矮时上方 app-main 自动伸缩填满剩余高度，不会留下空白。 */
+  --app-log-height: 260px;
 }
 
 .app-log-shell[hidden] {
   display: none;
 }
 
+/* 第 9 批设计反馈：日志栏上沿拖动条（上下拖动调整日志高度，上方主视图自动拉伸填充）。
+   - 放在 .app-log-shell 顶部，height 10px + margin-top -10px：正好嵌进上方 app-main
+     底部内边距的 12px 空白里，不额外占用垂直空间，视觉上与原间距一致；
+   - 细线常驻提示可拖动（主题变量，无硬编码颜色），hover/聚焦/拖动时高亮；
+   - touch-action:none 防止触屏滚动接管；tabindex=0 支持键盘 ↑/↓ 调整。 */
+.app-log-resizer {
+  position: relative;
+  height: 10px;
+  margin-top: -10px;
+  cursor: row-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.app-log-resizer::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  transform: translateY(-50%);
+  border-radius: var(--radius-sm);
+  background: var(--color-border);
+  transition: background-color 120ms ease;
+}
+
+.app-log-resizer:hover::before,
+.app-log-resizer:focus-visible::before,
+.app-log-resizer.is-active::before {
+  background: var(--color-accent);
+}
+
 .app-statusbar {
   flex: 0 0 auto;
 }
 
-/* 预览页的附加工具条（场景 / 模态快捷入口） */
+/* --- 预览页控制菜单（preview.html 专用） ---
+   预览页整体骨架与正式 app（index.html）保持一致：顶栏 → 页签 → 主区 → 日志 → 状态栏。
+   原「场景 / 打开模态骨架」是一条夹在顶栏与页签之间的整行工具条，看起来像脱离 app 的另一套布局；
+   现收进顶栏右侧的原生 <details> 下拉（.preview-menu）：默认收起、不占纵向空间，展开时以浮层出现，
+   不改动 app 骨架的布局与顺序。 */
+/* 预览页顶栏作为下拉浮层的定位参照：浮层右缘对齐顶栏右侧内边距（而不是某个按钮），
+   窄屏（如 420px）下也能完整落在视口内，不会向左溢出 */
+#ui-preview-header {
+  position: relative;
+}
+
+.preview-menu > summary {
+  list-style: none;
+}
+
+.preview-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* 收起时显式隐藏浮层：不同 Chromium 版本对 <details> 关闭态子节点
+   的懒渲染（content-visibility）行为不同，显式 display:none 保证各浏览器下都不占位、不可点 */
+.preview-menu:not([open]) .preview-toolbar {
+  display: none;
+}
+
+/* 展开时给触发按钮一点激活反馈（颜色一律走 tokens 变量） */
+.preview-menu[open] > summary {
+  background: var(--color-hover);
+}
+
+/* 触发按钮右侧的小三角，提示可展开（纯 CSS，不新增 DOM/图片资源） */
+.preview-menu__toggle::after {
+  content: "▾";
+  font-size: var(--font-size-xs);
+  line-height: 1;
+}
+
 .preview-toolbar {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: var(--space-4);
+  /* 浮层层级：高于主区内容（1），低于 Toast（60）与原生 dialog 的 top-layer */
+  z-index: 40;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
+  /* 宽度随内容自适应，最多不超过视口；窄屏下组内按钮自动换行 */
+  width: max-content;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: var(--space-3);
   background: var(--color-card);
-  border-bottom: 1px solid var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
 }
 
 .preview-toolbar__group {
@@ -76,6 +174,13 @@ body.app-body {
   gap: var(--space-2);
 }
 
+/* 两组入口（场景 / 模态骨架）之间加分隔线 */
+.preview-toolbar__group + .preview-toolbar__group {
+  width: 100%;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
 .preview-toolbar__label {
   font-size: var(--font-size-sm);
   color: var(--color-muted);
@@ -83,26 +188,245 @@ body.app-body {
 
 /* --- 构建页：产品栏 / 构建目标 / 探针与操作 三栏 --- */
 .build-layout {
+  /* 第 8 批设计反馈：中间「构建目标」两侧（产品 / 探针+操作）要能拖动调整宽度，
+     拖动时三栏自动拉伸铺满整行（中间「构建目标」吃掉剩余宽度，不留空白）。
+     做法：网格从 3 列改为 5 列 = 左面板 + 左拖动条 + 中间(1fr) + 右拖动条 + 右面板；
+        - --build-left-width / --build-right-width 由 views/build.js 拖动时写入（单位 px）；
+          CSS 里的默认值 380/360 与 ui.config.json panels.build.products/probe.width 对齐，
+          JS 未执行时也能按原宽度渲染；
+        - 左右列用 minmax(最小宽度, var(--build-*-width))：空间不足时仍可自动收缩，
+          不会把容器撑出横向滚动条；中间 minmax(360px, 1fr) 吸收剩余宽度、
+          拖动任一侧时另一侧与中间同步伸缩；
+        - 拖动条自身占一列（宽度沿用 --space-3），所以桌面端 gap 设为 0，
+          面板之间的 12px 间隔正好由拖动条列提供；≤1100px 单栏媒体查询里再恢复 gap。 */
+  --build-left-width: 380px;
+  --build-right-width: 360px;
+  --build-splitter-size: var(--space-3);
   display: grid;
-  grid-template-columns: minmax(220px, 270px) minmax(0, 1.5fr) minmax(250px, 300px);
-  gap: var(--space-3);
-  align-items: start;
+  grid-template-columns:
+    minmax(220px, var(--build-left-width))
+    var(--build-splitter-size)
+    minmax(360px, 1fr)
+    var(--build-splitter-size)
+    minmax(240px, var(--build-right-width));
+  /* 单行 1fr：配合 flex: 1 1 auto 让三栏同行拉伸到 app-main 内容区底部（日志栏上方），
+     不再是按内容高度收缩后下方留白。minmax(0, 1fr) 允许较矮视口压缩行高，
+     由面板内部滚动承接，避免把整页撑出第二层滚动条。 */
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  /* 同行三栏等高（stretch）：取消 align-items: start 后每栏都撑满同一行，
+     产品 / 构建目标 / 探针与操作三栏底部一致，并与上方顶栏、下方日志栏之间的空白消除。 */
+  align-items: stretch;
 }
 
 .build-panel-products,
 .build-panel-entries,
 .build-panel-side {
   min-width: 0;
+  min-height: 0;
 }
 
+/* 构建页左右两条分栏拖动条（独立栅格列，贯穿整行高度）：
+   - 整列都是可点击/拖动热区，cursor: col-resize；
+   - 中央 2px 细线常驻提示可拖动（用主题变量，避免 check_ui 硬编码颜色检查报错），
+     hover / 键盘聚焦 / 拖动时高亮为强调色；
+   - touch-action:none 让触屏/触控板拖动不被浏览器滚动接管；tabindex=0 支持键盘左右键微调。 */
+.build-splitter {
+  position: relative;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.build-splitter::before {
+  content: "";
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  border-radius: var(--radius-sm);
+  background: var(--color-border);
+  transition: background-color 120ms ease;
+}
+
+.build-splitter:hover::before,
+.build-splitter:focus-visible::before,
+.build-splitter.is-active::before {
+  background: var(--color-accent);
+}
+
+/* 拖动期间全页保持列宽调整光标并禁止误选文字（JS 在 pointerup/pointercancel 时移除该类） */
+body.is-layout-resizing,
+body.is-layout-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* 第 9 批设计反馈：构建页面板内的横向拖动条（产品列表下沿 / 探针下沿）。
+   - 与纵向 .build-splitter 同一视觉语言：2px 常驻细线 + hover/聚焦/拖动高亮，整条高度可抓；
+   - 占位规则：产品面板原 header/list/按钮间的 8px 间距改由 8px 拖动条承担（面板 gap:0）；
+     侧栏探针/操作间的 12px 间距改由 12px 拖动条承担（列 gap:0）；因此新增拖动条不会
+     把面板撑高或额外挤压内容。 */
+.build-h-splitter {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: stretch;
+  height: var(--space-3);
+  min-height: var(--space-3);
+  cursor: row-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+.build-h-splitter::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  transform: translateY(-50%);
+  border-radius: var(--radius-sm);
+  background: var(--color-border);
+  transition: background-color 120ms ease;
+}
+
+.build-h-splitter:hover::before,
+.build-h-splitter:focus-visible::before,
+.build-h-splitter.is-active::before {
+  background: var(--color-accent);
+}
+
+/* 产品面板原 gap 是 --space-2(8px)，拖动条同步用 8px，拖动前后垂直占位不变 */
+#ui-build-splitter-products {
+  height: var(--space-2);
+  min-height: var(--space-2);
+}
+
+/* 横向拖动期间全页保持上下调整光标并禁止误选文字 */
+body.is-row-resizing,
+body.is-row-resizing *,
+body.is-log-resizing,
+body.is-log-resizing * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+/* 产品面板在 3 栏布局中只跟随栅格行高（由同行最高的右列/构建目标面板决定），
+   自身内容不参与撑高行；面板作为弹性列，让产品列表吃掉剩余高度、按钮贴底：
+   - min-height: 0：允许面板在栅格行内收缩，不反过来把整行撑高；
+   - .product-list 的 flex-basis: 0 是关键约束：
+     1) 列表随面板剩余高度伸缩，按钮固定在面板底部；
+     2) 列表内容高度不参与栅格行高计算（否则长列表会把整行/整页撑高、
+        列表自身无法滚动），超出部分由 components.css 里的 overflow: auto 在列表内部滚动；
+   - max-height: none 覆盖 components.css 的 260px 封顶，列表才能随面板向下延伸；
+   - 单栏堆叠（≤1100px）时没有同行兄弟可对齐，响应式块会恢复列表自然高度与 260px 封顶。 */
+/* 用 .panel.build-panel-products 提高权重：components.css 在 layout.css 之后加载，
+   其中的 .panel { gap: var(--space-2) } 同等优先级会覆盖单纯 .build-panel-products { gap:0 } */
+.panel.build-panel-products {
+  min-height: 0;
+  /* 第 9 批设计反馈：产品列表下沿可拖动调整高度，下方按钮区自动拉伸填充。
+     gap:0 + header margin-bottom 8px + 横向拖动条 8px 顶替原 panel 的 8px gap；
+     拖动后 JS 在面板上写入 --build-list-height / --build-list-flex / --build-buttons-flex：
+       未拖动：列表 flex:1 1 0 吃掉剩余高度，按钮区 0 0 auto 贴底（与原行为一致）；
+       拖动后：列表固定高度，按钮区 flex:1 1 0 自动拉伸填满剩余空间（按钮行随容器拉伸）。 */
+  gap: 0;
+}
+
+.build-panel-products > .panel__header {
+  margin-bottom: var(--space-2);
+}
+
+.build-panel-products .product-list {
+  flex: var(--build-list-flex, 1 1 0);
+  height: var(--build-list-height, auto);
+  min-height: 0;
+  max-height: none;
+}
+
+#ui-build-products-actions {
+  flex: var(--build-buttons-flex, 0 0 auto);
+  min-height: 0;
+  overflow: auto;
+}
+
+/* 构建目标表格吃掉面板剩余高度（原 320px 封顶会让长面板下半部空着）；
+   表格自身 overflow: auto 负责内部滚动，min-height 防止极矮视口把表格压没。 */
 .build-panel-entries .ui-table-wrap {
-  max-height: 320px;
+  flex: 1 1 0;
+  min-height: 96px;
+  max-height: none;
 }
 
 .build-panel-side {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  /* 第 9 批设计反馈：探针面板下沿可拖动调整高度，下方操作面板自动拉伸填充。
+     两张卡之间原来的 12px gap 改由 12px 横向拖动条承担，列本身 gap 归零。 */
+  gap: 0;
+  /* 第 4 批设计反馈：右侧「探针 / 目标」与「操作」两面板所在列需与中间「构建目标」面板底部齐平。
+     原实现让整列 overflow: auto、两张面板 flex: 0 0 auto 保持自然高度：
+       1) 内容不足时（如 1920x1080）第二张卡（操作）底边比构建目标面板短 64.5px，列底留白；
+       2) 内容较多时（如 1400x900 / 1280x800 / 1101x768）整列出现外层滚动条，卡片底边仍停在自然高度，
+          两张卡底边都不在列底（构建目标面板底边）上。
+     现改为：列本身不再滚动（overflow: hidden），高度仍由栅格行 stretch 决定（= 构建目标面板高）；
+     两张面板作为弹性项在列内分摊剩余高度/压缩量，滚动手势与滚动条下放到各自面板内部，
+     所以两张卡底边与列底、构建目标面板底边始终齐平，且内容不会溢出到日志栏/状态栏。 */
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* 右侧两张面板：以自然内容高度为 flex-basis，共同分摊列内剩余高度/压缩量：
+   - flex: 1 1 auto：内容不足时按同一 grow 比例向下拉伸填满列底（两卡合理分配剩余高度，
+     不留整列底部大块空白）；内容超高时按基准高度比例收缩，两卡底边都落在列底（差 ≤1px）；
+   - min-height: 0：允许面板在列高内收缩；不写会回落到 min-height:auto（= 内容高度），
+     把列撑高导致底边无法与构建目标面板齐平；
+   - overflow: auto：压缩后放不下的表单/按钮在面板内部滚动，不溢出列、不压日志与状态栏。 */
+.build-panel-side > .panel {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* 第 9 批设计反馈：拖动探针下沿后，探针固定高度、下方操作面板吃掉剩余高度并自动拉伸
+   （详见 views/build.js 的 applyProbeHeight；未拖动时变量未设置，走上面 flex:1 1 auto 均分）。
+   用 id 选择器压过后面的 .build-panel-side > .panel 通用规则。 */
+.build-panel-side > #ui-build-probe {
+  flex: var(--build-probe-flex, 1 1 auto);
+  height: var(--build-probe-height, auto);
+}
+
+.build-panel-side > #ui-build-actions {
+  flex: var(--build-actions-flex, 1 1 auto);
+}
+
+/* 面板内的直接子项（标题、表单、按钮网格、提示、按钮）禁止被压缩：
+   .panel 默认是 flex 列，子项默认 flex-shrink: 1；面板高度不足时按钮会被压扁
+   （如 1400x900 下「配置快捷键」按钮从 26px 被压到 15px）。这里固定按内容高度排版，
+   装不下的部分交给上面的面板 overflow: auto 滚动。 */
+.build-panel-side > .panel > * {
+  flex: 0 0 auto;
+}
+
+/* 面板内部滚动时标题栏吸顶：矮视口下滚动查看表单/按钮时仍能看到
+   「探针 / 目标」「操作」标题；卡片色背景遮住滚到标题下方的内容。
+   面板有 12px 上内边距，而 sticky 的偏移基准是内容区上沿，因此用负的上内边距值
+   让标题能滑到面板内边距上沿吸顶，避免滚动内容从标题上方的 12px 缝隙里露出来。 */
+.build-panel-side > .panel > .panel__header {
+  position: sticky;
+  top: calc(-1 * var(--space-3));
+  z-index: 1;
+  background: var(--color-card);
 }
 
 .probe-form {
@@ -141,23 +465,65 @@ body.app-body {
   max-height: 420px;
 }
 
-.env-footer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-3);
-  align-items: end;
+/* 第 4 批设计反馈（环境页）——为什么之前状态/提示块偏右且安装按钮另起一行：
+   原规则写的是 display:grid + grid-template-columns + align-items:end，但 styles/components.css
+   在 layout.css 之后加载，其中 .panel（同等优先级 0,1,0）的 display:flex; flex-direction:column
+   覆盖了这里的 display:grid（grid-template-columns 因此失效），而 align-items:end 仍生效：
+   flex 列里 cross 轴是水平方向，end 会把两个直接子项 .ui-stack 与 .ui-btn-row（安装按钮）
+   一起贴到面板右侧，且宽度收缩为内容宽度，于是状态/提示块悬在右半边、
+   安装按钮单独占下一行右对齐。
+   修复：用 .panel.env-footer（优先级 0,2,0 > .panel）显式声明纵向 flex + align-items:stretch，
+   让 .ui-stack 撑满面板内容宽度并从面板内容左边界起排，与上方工具链表格/标题左对齐。 */
+.panel.env-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  width: 100%;
 }
 
+/* 第 4 批设计反馈 2：状态文字（未在安装 / 安装中 / 就绪 / 已取消等）、进度条、
+   取消安装、安装/修复工具链全部排在同一水平行内并垂直居中；flex-wrap 保证窄屏放不下时
+   按整项换行，不产生横向溢出/重叠。 */
 .env-progress-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+/* 状态文字由 JS 动态更新（可能是较长的「正在安装工具链… 45% · 下载中」）：
+   允许收缩与任意断行，避免长文案把整行撑出横向滚动条。 */
+.env-progress-row .ui-field__label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .env-progress-row .ui-progress {
   flex: 1 1 220px;
   max-width: 420px;
+  min-width: 0;
+}
+
+/* 取消安装与安装/修复工具链属于同一组操作：用 margin-left:auto 把按钮组一起推到行尾，
+   宽屏时左侧是状态+进度条、右侧是同行的两个操作按钮；≤760px 进度条换到第二行时，
+   该 auto 外边距仍把按钮组贴在第一行右侧，状态文字保持在左侧，不会错位；
+   若动态状态文案变长导致放不下，两个按钮作为一组整体换行，不会被拆散。 */
+.env-progress-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.env-progress-actions .ui-btn {
+  flex: 0 0 auto;
 }
 
 /* --- VS Code 页 --- */
@@ -165,54 +531,119 @@ body.app-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  /* 页面纵向撑满 app-main（底边到状态栏上方），由预览区吃掉剩余高度，消除下方大块空白 */
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
-.vscode-toolbar {
+.vscode-toolbar.panel {
   display: flex;
+  /* 显式 row 且用 .vscode-toolbar.panel 提高权重：components.css 的 .panel 在其后加载，
+     默认 flex-direction: column，曾导致产品标签 / 下拉 / 刷新竖排，下拉又因 vendor
+     .ui-select width:100% 占满整行，刷新按钮被挤到下一行。这里让标签、下拉、刷新同一行
+     居中排列，提示文字占剩余宽度并允许在窄屏换行。 */
+  flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
+.vscode-toolbar > .ui-field__label,
+.vscode-toolbar > .ui-btn {
+  flex: 0 0 auto;
+}
+
+/* 产品下拉收窄为紧凑宽度（上限 260px），不再占满整行；
+   260px 保证 420px 窄屏下「标签 + 下拉 + 刷新」基准宽度仍能排在同一行（flex-wrap 按基准宽度
+   换行，不会先收缩），min-width: 0 再允许更窄视口时继续收缩，避免错位 */
+.vscode-toolbar .ui-select {
+  flex: 0 1 260px;
+  width: 260px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* 提示文案占满本行剩余宽度，空间不足时自然折到下一行 */
+.vscode-toolbar .panel__hint {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
 .vscode-variants-wrap {
+  /* 变体表格默认最多 300px、内容不足时按自然高度；较矮视口可收缩到 140px 让位给预览区 */
+  flex: 0 1 auto;
+  min-height: 140px;
   max-height: 300px;
 }
 
-.vscode-preview-panel {
-  min-height: 260px;
+/* 变体面板作为页面弹性项，可在较矮视口小幅收缩（表格内部滚动），min-height 保证表头/行仍可用 */
+#ui-vscode-variants-panel {
+  flex: 0 1 auto;
+  min-height: 190px;
 }
 
-.vscode-code-preview {
-  height: 300px;
+.vscode-preview-panel {
+  /* 预览区吃掉 VS Code 页剩余高度并延伸到底部；min-height 保证极端矮视口时仍有可用区域 */
+  flex: 1 1 0;
+  min-height: 200px;
+}
+
+/* 提高一层选择器权重，覆盖后面 .code-preview 的 height: 300px 固定高度，改为随面板弹性填充 */
+.vscode-preview-panel .vscode-code-preview {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 100px;
   margin: 0;
   overflow: auto;
 }
 
 /* --- CMake 页 --- */
+/* CMake 页外壳（.env-layout）在撑满的视图内继续纵向弹性填充，让下方两列布局延伸到底部 */
+.app-view[data-view="cmake"] .env-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .cmake-layout {
   display: grid;
   grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  /* 单行 1fr + stretch：左右两列（文件树卡片 / CMakeLists 等右侧卡片）等高并一起延伸到底部；
+     原 align-items: start 让左卡片按内容提前结束，下方出现空白且与右卡片底边不齐。 */
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--space-3);
-  align-items: start;
+  align-items: stretch;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .cmake-tree-panel {
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
 .cmake-tree {
-  max-height: 520px;
+  /* 文件树吃掉左侧卡片剩余高度并内部滚动，取消原 520px 固定封顶 */
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
   overflow: auto;
 }
 
 .cmake-right {
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+/* 右侧当前子页签卡片吃掉剩余高度，使卡片底边与左侧文件树卡片底部持平 */
+.cmake-subtab-panel {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .cmake-editor-toolbar {
@@ -230,17 +661,23 @@ body.app-body {
 .cmake-editor-area {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  /* 行轨道 1fr：编辑器区域随卡片高度向下延伸，行号槽与代码区一起拉满。
+     保留 min-height: 220px，矮视口下不会把编辑器压到不可用 */
+  grid-template-rows: minmax(0, 1fr);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--color-card);
+  flex: 1 1 0;
+  min-height: 220px;
 }
 
 .cmake-editor-gutter {
   padding: var(--space-2) var(--space-2);
   margin: 0;
   min-width: 44px;
-  max-height: 420px;
+  /* 高度随网格行拉伸；超出内容由 overflow: hidden 裁掉，滚动位置由 cmake.js 同步 textarea.scrollTop */
+  max-height: none;
   overflow: hidden;
   text-align: right;
   font-family: var(--font-mono);
@@ -255,8 +692,11 @@ body.app-body {
 
 .cmake-editor-textarea {
   width: 100%;
-  min-height: 420px;
-  max-height: 420px;
+  /* 由 .cmake-editor-code 的 flex 列自适应撑满（随区域延伸到底部），不再写死 420px */
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  max-height: none;
   border: none;
   border-radius: 0;
   padding: var(--space-2);
@@ -276,22 +716,30 @@ body.app-body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+  /* 注入配置子页签同样延伸到底部：两列表格吃掉卡片剩余高度，底部操作按钮贴底 */
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .cmake-inject-col {
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
 .cmake-inject-col .ui-table-wrap {
-  min-height: 180px;
-  max-height: 280px;
+  flex: 1 1 0;
+  min-height: 120px;
+  max-height: none;
 }
 
 .cmake-cache-wrap {
-  max-height: 420px;
+  /* 缓存变量表同样延伸到底部并内部滚动 */
+  flex: 1 1 0;
+  min-height: 120px;
+  max-height: none;
 }
 
 .cmake-subtab-panel[hidden] {
@@ -372,7 +820,7 @@ body.app-body {
   white-space: pre;
 }
 
-/* --- file:// 直接打开 preview.html 时的提示页 --- */
+/* --- file:// 直接打开 preview.html 但预览数据包缺失/损坏时的兜底提示页 --- */
 .file-warning {
   margin: var(--space-6) auto;
   max-width: 720px;
@@ -395,16 +843,152 @@ body.app-body {
   .build-layout,
   .cmake-layout {
     grid-template-columns: minmax(0, 1fr);
+    /* 单栏堆叠时恢复按内容自然高度排列（由 app-main 统一纵向滚动），
+       不再使用桌面端的三栏/两栏单行 1fr 拉伸，避免多张卡片被挤进一屏导致内容不可见 */
+    grid-template-rows: none;
+    flex: 0 0 auto;
   }
 
-  .build-panel-entries .ui-table-wrap,
-  .cmake-tree {
+  /* 单栏堆叠时三块面板纵向排列：桌面端被分栏拖动条顶替掉的面板间距要恢复，
+     拖动条本身隐藏（拖动调宽只在桌面三栏有意义） */
+  .build-layout {
+    gap: var(--space-3);
+  }
+
+  .build-splitter,
+  .build-h-splitter {
+    display: none;
+  }
+
+  /* 单栏堆叠时恢复产品面板/侧栏的原始间距与自然高度（桌面拖动后的固定高度变量不再生效） */
+  .panel.build-panel-products {
+    gap: var(--space-2);
+  }
+
+  .build-panel-products > .panel__header {
+    margin-bottom: 0;
+  }
+
+  #ui-build-products-actions {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  /* 构建 / CMake 在单栏堆叠下不再强制撑满一屏；VS Code 页仍保持预览区延伸到底部 */
+  .app-view[data-view="build"],
+  .app-view[data-view="cmake"] {
+    flex: 0 0 auto;
+  }
+
+  .app-view[data-view="cmake"] .env-layout {
+    flex: 0 0 auto;
+  }
+
+  /* 单栏堆叠时三块面板不再同行，没有可对齐的兄弟面板：
+     恢复产品列表按内容自然高度 + 260px 封顶（短列表完整显示、长列表内部滚动），
+     否则上面 3 栏模式的 flex-basis: 0 会把列表压成 0 高、看不到产品。 */
+  .build-panel-products .product-list {
+    flex: 0 1 auto;
+    height: auto;
+    max-height: 260px;
+  }
+
+  /* 构建目标表恢复 240px 封顶与自然高度 */
+  .build-panel-entries .ui-table-wrap {
+    flex: 0 1 auto;
+    min-height: 0;
     max-height: 240px;
+  }
+
+  /* 右侧探针/操作列恢复自然高度：单栏堆叠时下方没有同行构建目标面板可对齐，
+     两张卡不再按比例压缩/拉伸（flex: 0 0 auto），取消面板内部滚动，
+     由 app-main 统一纵向滚动；标题栏也无需吸顶。 */
+  .build-panel-side {
+    overflow: visible;
+    gap: var(--space-3);
+  }
+
+  .build-panel-side > .panel {
+    flex: 0 0 auto;
+    min-height: auto;
+    overflow: visible;
+  }
+
+  /* 单栏时用 id 选择器覆盖桌面拖动写入的探针固定高度/操作面板 flex 变量 */
+  .build-panel-side > #ui-build-probe {
+    flex: 0 0 auto;
+    height: auto;
+  }
+
+  .build-panel-side > #ui-build-actions {
+    flex: 0 0 auto;
+  }
+
+  .build-panel-side > .panel > .panel__header {
+    position: static;
+  }
+
+  .cmake-tree {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 240px;
+  }
+
+  /* CMake 子页签卡片/注入网格/缓存表恢复自然高度与原有封顶 */
+  .cmake-subtab-panel {
+    flex: 0 0 auto;
+  }
+
+  .cmake-inject-grid {
+    flex: 0 0 auto;
+  }
+
+  .cmake-inject-col .ui-table-wrap {
+    flex: 0 1 auto;
+    min-height: 180px;
+    max-height: 280px;
+  }
+
+  .cmake-cache-wrap {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 420px;
+  }
+
+  /* 编辑器恢复原有 420px 固定高度（单栏堆叠没有可拉伸的卡片高度） */
+  .cmake-editor-area {
+    flex: 0 0 auto;
+    grid-template-rows: none;
+    min-height: 0;
+  }
+
+  .cmake-editor-code {
+    min-height: 420px;
+    max-height: 420px;
+  }
+
+  .cmake-editor-textarea {
+    flex: 0 0 auto;
+    height: 420px;
+    min-height: 420px;
+    max-height: 420px;
+  }
+
+  .cmake-editor-gutter {
+    max-height: 420px;
   }
 }
 
 @media (max-width: 760px) {
-  .env-footer,
+  /* 环境页窄屏（含 420px）：状态文字 + 取消安装 + 安装/修复工具链保持同一行
+     （三者最小总宽约 284px，420px 视口下仍不溢出），进度条单独换到第二行占满宽度，
+     避免把按钮挤散或出现横向滚动条。 */
+  .env-progress-row .ui-progress {
+    order: 5;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
   .cmake-inject-grid,
   .dialog-split,
   .dialog-field-row {

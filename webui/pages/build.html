@@ -8,7 +8,8 @@
          （文案表见 i18n/labels.zh-CN.json），表格列见 config/ui.config.json；
        - 老板可改范围：带 [可改] 注释的区块（文字/顺序/显隐/增删通用控件）；
          勿改 id / data-ui / data-action / data-i18n 键与 [勿改] 区块。
-       - Phase 1 只做静态骨架与占位交互；编译/烧录/调试等真实逻辑在 Phase 2 接入。
+       - Phase 2a：产品/构建目标/ELF/探针/投递/操作/日志均为真实后端交互；
+         Git/产品管理/产物/合并/快捷键等 2b 能力保持静态骨架/占位提示。
      ========================================================================== -->
 
 <section class="build-layout" id="ui-build-page" data-ui="build.page">
@@ -19,6 +20,9 @@
       <span class="ui-muted" id="ui-build-product-count" data-bind="products.count"></span>
     </header>
     <ul class="product-list" id="ui-build-product-list" data-ui="build.list.products"></ul>
+    <!-- [勿改] 产品列表下沿拖动条：上下拖动调整产品列表高度，下方按钮区自动拉伸填充剩余高度
+         （逻辑见 js/views/build.js 的 ensureProductResize / applyProductListHeight） -->
+    <div class="build-h-splitter" id="ui-build-splitter-products" data-ui="build.splitter.products" role="separator" aria-orientation="horizontal" data-i18n-aria-label="build.splitter.products" aria-label="拖动调整产品列表高度" tabindex="0"></div>
     <!-- [可改] 产品面板操作按钮（文案改 labels 键；data-action 勿改） -->
     <div class="btn-grid" id="ui-build-products-actions">
       <button type="button" class="ui-btn ui-btn--sm" id="ui-build-products-rescan" data-action="build.products.rescan" data-i18n="build.products.rescan">重新扫描</button>
@@ -27,7 +31,7 @@
       <button type="button" class="ui-btn ui-btn--sm" id="ui-build-products-add" data-action="build.products.add" data-i18n="build.products.add">添加工程…</button>
       <button type="button" class="ui-btn ui-btn--sm" id="ui-build-products-worktree" data-action="build.products.worktree" data-i18n="build.products.worktree">工作树…</button>
     </div>
-    <!-- [勿改] 产品右键菜单骨架（Phase 2 绑定 contextmenu；按钮动作已注册，静态预览可点） -->
+    <!-- [勿改] 产品右键菜单（Phase 2a 绑定 contextmenu 显示；Git 入口属 2b 占位） -->
     <div class="context-menu" id="ui-build-product-menu" data-ui="build.menu.product" hidden>
       <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-menu-branch" data-action="git.branch.open" data-i18n="build.menu.branch">切换分支…</button>
       <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-menu-fetch" data-action="git.fetch" data-i18n="build.menu.fetch">获取</button>
@@ -38,6 +42,10 @@
       <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="ui-build-menu-add" data-action="build.products.add" data-i18n="build.products.add">添加工程…</button>
     </div>
   </section>
+
+  <!-- [勿改] 分栏拖动手柄：左侧「产品」与中间「构建目标」之间；拖动调整左列宽度，
+       中间与右侧自动拉伸填充剩余宽度（逻辑见 js/views/build.js 的 ensureLayoutResize） -->
+  <div class="build-splitter" id="ui-build-splitter-left" data-ui="build.splitter.left" role="separator" aria-orientation="vertical" data-i18n-aria-label="build.splitter.left" aria-label="拖动调整产品面板宽度" tabindex="0"></div>
 
   <!-- [勿改] 构建目标面板：四列表格（variant/profile/preset/recent_artifact）与 config tables.entries 对齐 -->
   <section class="panel build-panel-entries" id="ui-build-panel-entries" data-ui="build.panel.entries">
@@ -58,6 +66,8 @@
         <tbody id="ui-build-entries-body" data-bind="entries.body"></tbody>
       </table>
     </div>
+    <!-- [可改] 构建目标提示行（工程 warnings / presets-only / git-only 说明，文案来自 labels） -->
+    <p class="panel__hint" id="ui-build-entry-note" data-bind="entries.note" hidden></p>
     <!-- [可改] 烧录/调试产物下拉与操作按钮 -->
     <div class="ui-toolbar" id="ui-build-elf-bar">
       <label class="ui-field__label" for="ui-build-elf-select" data-i18n="build.elf.label">烧录/调试产物</label>
@@ -77,6 +87,10 @@
       <button type="button" class="ui-btn ui-btn--sm" id="ui-build-packet-default" data-action="build.packet.default" data-i18n="build.packet.default">默认</button>
     </section>
   </section>
+
+  <!-- [勿改] 分栏拖动手柄：中间「构建目标」与右侧「探针/操作」之间；拖动调整右列宽度，
+       中间与左侧自动拉伸填充剩余宽度（逻辑见 js/views/build.js 的 ensureLayoutResize） -->
+  <div class="build-splitter" id="ui-build-splitter-right" data-ui="build.splitter.right" role="separator" aria-orientation="vertical" data-i18n-aria-label="build.splitter.right" aria-label="拖动调整右侧面板宽度" tabindex="0"></div>
 
   <!-- [勿改] 右侧：探针/目标 + 操作按钮组 -->
   <div class="build-panel-side" id="ui-build-panel-side">
@@ -117,6 +131,10 @@
       </div>
     </section>
 
+    <!-- [勿改] 探针/操作之间的横向拖动条：上下拖动调整探针面板高度，下方操作面板自动拉伸填充
+         （逻辑见 js/views/build.js 的 ensureSideResize / applyProbeHeight） -->
+    <div class="build-h-splitter" id="ui-build-splitter-side" data-ui="build.splitter.side" role="separator" aria-orientation="horizontal" data-i18n-aria-label="build.splitter.side" aria-label="拖动调整探针面板高度" tabindex="0"></div>
+
     <!-- [可改] 操作按钮组：增删/顺序可改，data-action 勿改 -->
     <section class="panel" id="ui-build-actions" data-ui="build.panel.actions">
       <header class="panel__header">
@@ -138,6 +156,14 @@
       </div>
       <p class="panel__hint" data-i18n="build.actions.debugHint">调试：交给 VS Code（F5 源码调试）</p>
       <button type="button" class="ui-btn ui-btn--sm" id="ui-build-btn-shortcuts" data-action="build.shortcuts.open" data-i18n="build.actions.shortcuts">配置快捷键</button>
+      <!-- [可改] 第 5 批设计反馈修订：关于按钮放在「配置快捷键」正下方，两者同为操作面板
+           （.panel 纵向 flex）的直接子项，默认 align-items: stretch 会拉伸到同一内容宽度，
+           加上同用 ui-btn ui-btn--sm（高 26px）→ 与「配置快捷键」等长等宽、间距 8px；
+           按钮内 data-i18n 放在内层 span 上，避免 applyLabels 用 textContent 覆盖子元素红点。
+           红点由 views/about.js 按检查结果切换 hidden；有新版本时同时给按钮加
+           title/aria-label（含新版本号），红点绝对定位在按钮内右上角（pointer-events:none，
+           整行宽按钮下离居中文字很远，不遮字也不挡点击）。 -->
+      <button type="button" class="ui-btn ui-btn--sm about-btn" id="ui-build-btn-about" data-action="build.about.open"><span data-i18n="build.actions.about">关于</span><span class="about-dot" id="ui-build-btn-about-dot" data-bind="update.dot" aria-hidden="true" hidden></span></button>
     </section>
   </div>
 </section>

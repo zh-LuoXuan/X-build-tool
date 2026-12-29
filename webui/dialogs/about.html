@@ -1,0 +1,96 @@
+<!-- ==========================================================================
+     模态片段：关于 / 版本与更新（webui/dialogs/about.html）
+     --------------------------------------------------------------------------
+     - 第 5 批设计反馈：构建页「操作」面板新增「关于」按钮，点击打开本模态；
+       页面展示软件版本、版本日志（changelog）、更新信息（当前/最新版本、发布时间、
+       更新说明、更新源），并提供「检查更新」手动查询与「更新」按钮；
+     - 版本 / 版本日志 / 更新元数据来源：正式模式读 webui/config/ui.config.json 的
+       updates 节（无真实远程更新源时的可配置更新源；manifestUrl 非空时尝试 GET 清单，
+       失败优雅降级为检查失败态）；预览模式由 js/mock.js 各场景的 updates 数据驱动
+       （default=有新版本 / empty=已是最新 / error=检查失败），全程不联网；
+     - 右下角更新提示（#ui-update-toast，position: fixed）也随本片段注入两个应用壳
+       （index.html / preview.html），由 views/about.js 控制显隐：仅在自动/手动检查
+       发现新版本时出现；「更新」「稍后」「×」动作均在 actions.js 注册；
+     - 文案全部走 labels 键（data-i18n 静态文案 + JS 按 data-bind 填充动态内容）；
+       动态更新的版本号/日志/状态由 views/about.js 用 textContent 写入，避免注入 HTML；
+     - 老板可改 [可改] 区块；勿改 id / data-ui / data-action / data-i18n 键。
+     ========================================================================== -->
+
+<dialog class="ui-dialog ui-dialog--medium about-dialog" id="ui-dlg-about" data-ui="common.dialog.about" aria-labelledby="ui-dlg-about-title">
+  <form method="dialog" class="ui-dialog__form">
+    <header class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="ui-dlg-about-title" data-i18n="about.title">关于</h2>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-about-close-x" data-action="app.dialog.close" data-dialog="ui-dlg-about" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+    </header>
+    <div class="ui-dialog__body">
+      <div class="dialog-form-stack about-stack">
+        <section class="about-hero" aria-labelledby="ui-about-app-name">
+          <div class="about-hero__brand">
+            <p class="about-hero__name" id="ui-about-app-name" data-i18n="about.appName">构建工具</p>
+            <p class="about-hero__desc" data-i18n="about.appDesc">编译 / 烧录 / 调试 · 本地 Web 版</p>
+          </div>
+          <div class="about-hero__version">
+            <span class="about-hero__version-label" data-i18n="about.version.label">软件版本</span>
+            <span class="about-hero__version-value" id="ui-about-current-version" data-bind="about.currentVersion">—</span>
+            <span class="ui-muted about-hero__channel" id="ui-about-channel" data-bind="about.channel"></span>
+          </div>
+        </section>
+
+        <!-- [可改] 更新信息区：当前/最新版本、发布时间、更新说明、检查更新与更新按钮 -->
+        <section class="about-section" aria-labelledby="ui-about-update-title">
+          <h3 class="section-title" id="ui-about-update-title" data-i18n="about.update.title">更新信息</h3>
+          <div class="about-update-grid">
+            <div class="about-kv">
+              <span class="about-kv__label" data-i18n="about.update.current">当前版本</span>
+              <span class="about-kv__value" id="ui-about-update-current" data-bind="about.update.current">—</span>
+            </div>
+            <div class="about-kv">
+              <span class="about-kv__label" data-i18n="about.update.latest">最新版本</span>
+              <span class="about-kv__value" id="ui-about-update-latest" data-bind="about.update.latest">—</span>
+            </div>
+            <div class="about-kv">
+              <span class="about-kv__label" data-i18n="about.update.releasedAt">发布时间</span>
+              <span class="about-kv__value" id="ui-about-update-released" data-bind="about.update.releasedAt">—</span>
+            </div>
+          </div>
+          <p class="about-update-status" id="ui-about-update-status" data-bind="about.status" role="status" aria-live="polite"></p>
+          <p class="about-update-message" id="ui-about-update-message" data-bind="about.message" hidden></p>
+          <div class="about-update-notes" id="ui-about-update-notes" data-bind="about.notes" hidden>
+            <h4 class="about-subtitle" data-i18n="about.update.notesTitle">更新说明</h4>
+            <ul class="about-notes-list" id="ui-about-update-notes-list"></ul>
+          </div>
+          <div class="dialog-buttons">
+            <button type="button" class="ui-btn ui-btn--primary" id="ui-about-check" data-action="about.check" data-i18n="about.update.check">检查更新</button>
+            <button type="button" class="ui-btn" id="ui-about-update-now" data-action="about.update" data-i18n="about.update.updateNow" hidden>更新</button>
+          </div>
+          <p class="panel__hint" id="ui-about-last-checked" data-bind="about.checkedAt"></p>
+          <p class="panel__hint" id="ui-about-source" data-bind="about.source"></p>
+          <p class="panel__hint" data-i18n="about.update.autoHint">启动时会自动检查更新；发现新版本时，「关于」按钮右上角显示红点，并在窗口右下角弹出提示。</p>
+        </section>
+
+        <!-- [可改] 版本日志：由 views/about.js 按更新数据的 changelog 渲染（倒序，新版本在前） -->
+        <section class="about-section" aria-labelledby="ui-about-changelog-title">
+          <h3 class="section-title" id="ui-about-changelog-title" data-i18n="about.changelog.title">版本日志</h3>
+          <div class="about-changelog" id="ui-about-changelog" data-bind="about.changelog"></div>
+        </section>
+      </div>
+    </div>
+    <footer class="ui-dialog__footer">
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-about-close" data-action="app.dialog.close" data-dialog="ui-dlg-about" data-i18n="about.close">关闭</button>
+    </footer>
+  </form>
+</dialog>
+
+<!-- 窗口右下角更新提示（toast/通知）：不阻塞主操作、可关闭、同一版本只提示一次；
+     仅在检查到新版本时显示。放在 dialog 片段之外，页面上始终可见且随片段一起注入两个应用壳。 -->
+<aside class="update-toast" id="ui-update-toast" data-ui="common.update.toast" role="status" aria-live="polite" hidden>
+  <div class="update-toast__header">
+    <strong class="update-toast__title" id="ui-update-toast-title" data-bind="about.toastTitle"></strong>
+    <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost ui-btn--sm" id="ui-update-toast-close-x" data-action="about.toast.close" data-i18n-aria-label="about.update.toastClose" aria-label="关闭更新提示">×</button>
+  </div>
+  <p class="update-toast__body" id="ui-update-toast-body" data-bind="about.toastBody"></p>
+  <div class="update-toast__actions">
+    <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-update-toast-update" data-action="about.update" data-i18n="about.update.updateNow">更新</button>
+    <button type="button" class="ui-btn ui-btn--sm" id="ui-update-toast-later" data-action="about.toast.close" data-i18n="about.update.later">稍后</button>
+  </div>
+</aside>

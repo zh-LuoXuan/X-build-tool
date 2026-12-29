@@ -1,9 +1,12 @@
 @echo off
 rem ==========================================================================
-rem  build-gui Phase 1 offline preview launcher (Windows).
-rem  Double-click: calls preview.ps1 in this folder, starts a local static
-rem  server on 127.0.0.1 (python -m http.server, free port from 8765) and
-rem  opens preview.html. No network / backend / build required.
+rem  build-gui offline preview launcher (Windows).
+rem  Double-click: calls preview.ps1 in this folder, which first rebuilds the
+rem  preview data bundle (webui/js/preview-bundle.js) from labels/config/
+rem  pages/dialogs, then starts a local static server on 127.0.0.1
+rem  (python -m http.server, free port from 8765) and opens preview.html.
+rem  preview.html also works directly via file:// (no server needed) when the
+rem  bundle is up to date. No network / backend / build required.
 rem  Extra args are passed through, e.g. preview.bat -SelfTest or -Check.
 rem ==========================================================================
 setlocal

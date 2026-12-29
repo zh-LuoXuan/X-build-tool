@@ -111,7 +111,7 @@
   flex: 1 1 auto;
 }
 
-/* 右键菜单骨架（Phase 2 绑定 contextmenu 后定位显示） */
+/* 右键菜单骨架（Phase 2a 绑定 contextmenu 显示；hidden 时必须真正隐藏） */
 .context-menu {
   display: flex;
   flex-direction: column;
@@ -121,6 +121,17 @@
   border-radius: var(--radius-sm);
   background: var(--color-card);
   box-shadow: var(--shadow-md);
+}
+
+.context-menu[hidden] {
+  display: none;
+}
+
+/* 动态确认对话框正文（保留换行，如清理构建目录路径/安装确认说明） */
+.confirm-message {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: var(--line-height-normal);
 }
 
 .context-menu .ui-btn {
@@ -185,14 +196,25 @@
   outline-offset: 0;
 }
 
+/* 复选框单元格：td 必须保持 display: table-cell（不能用 display: flex，
+   否则单元格会脱离表格布局，导致 lto / printf 浮点 / attach 三列错位堆叠、
+   行高被撑到 99px+）。居中改为 td 的 text-align 配合行内 flex 的 label。 */
 .cell-check {
-  display: flex;
+  text-align: center;
+}
+
+.cell-check .ui-check {
   justify-content: center;
 }
 
 /* --- 日志面板 --- */
+/* 第 3 批设计反馈：日志栏向上纵向延伸一点（220px → 260px），
+   与构建页三栏拉伸一起填满主区与原日志区之间的空白；
+   日志内容仍由 .ui-log 的 overflow: auto 内部滚动，工具栏与状态栏布局不变。
+   第 9 批设计反馈：高度改为读 --app-log-height（默认 260px，由 layout.css 的 .app-log-shell
+   定义；拖动日志栏上沿时 views/build.js 实时写入该变量，上方主视图自动拉伸填充）。 */
 .app-log-shell .ui-log {
-  height: 220px;
+  height: var(--app-log-height, 260px);
 }
 
 .log-panel-local .ui-log {
@@ -408,4 +430,589 @@
 .code-preview::-webkit-scrollbar-track,
 .history-output::-webkit-scrollbar-track {
   background: var(--color-log-bg);
+}
+
+/* --- 表格可选行/排序/固定列（产物管理器等） --- */
+.ui-table tbody tr.is-selectable {
+  cursor: pointer;
+}
+
+.ui-table tbody tr.is-dirty td {
+  background: var(--color-warn-bg);
+}
+
+.ui-table tbody tr.is-capturing td {
+  background: var(--color-hover);
+}
+
+#ui-artifacts-table {
+  table-layout: fixed;
+  min-width: 760px;
+}
+
+#ui-artifacts-table th[data-column="select"],
+#ui-artifacts-table td[data-column="select"] {
+  width: 44px;
+}
+
+#ui-artifacts-table th[data-column="name"],
+#ui-artifacts-table td[data-column="name"] {
+  width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#ui-artifacts-table th[data-column="size"],
+#ui-artifacts-table td[data-column="size"] {
+  width: 90px;
+}
+
+#ui-artifacts-table th[data-column="modified"],
+#ui-artifacts-table td[data-column="modified"] {
+  width: 140px;
+}
+
+#ui-artifacts-table th[data-column="variant"],
+#ui-artifacts-table td[data-column="variant"] {
+  width: 130px;
+}
+
+#ui-artifacts-table th[data-column="profile"],
+#ui-artifacts-table td[data-column="profile"] {
+  width: 90px;
+}
+
+/* --- 产物目录树嵌套层级 --- */
+.artifact-tree ul {
+  list-style: none;
+  margin: 0;
+  padding-left: var(--space-3);
+}
+
+.products-pending-item span {
+  overflow-wrap: anywhere;
+}
+
+/* --- 链接样式按钮（缓存变量名/值点击编辑） --- */
+.link-button,
+.value-button {
+  border: none;
+  background: var(--color-transparent);
+  color: var(--color-accent);
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.link-button:hover,
+.value-button:hover {
+  text-decoration: underline;
+}
+
+.value-button {
+  color: var(--color-text);
+}
+
+/* --- CMake 编辑器：行号 + 轻量高亮覆盖层 --- */
+.cmake-editor-code {
+  position: relative;
+  min-width: 0;
+  /* 桌面端作为 .cmake-editor-area 的网格项随行高拉伸：取消固定 420px；
+     内部纵向 flex 让 textarea 填充剩余高度；高亮覆盖层是绝对定位，不占 flex 空间。
+     窄屏堆叠时由 layout.css 的媒体查询恢复 420px 固定高度。 */
+  min-height: 0;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cmake-editor-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: var(--space-2);
+  overflow: hidden;
+  white-space: pre;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  background: var(--color-card);
+  pointer-events: none;
+}
+
+.cmake-editor-highlight[hidden] {
+  display: none;
+}
+
+.cmake-editor-code.is-highlighted .cmake-editor-textarea {
+  position: relative;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--color-text);
+  background: var(--color-transparent);
+  z-index: 1;
+}
+
+.cmake-editor-code.is-highlighted .cmake-editor-textarea::selection {
+  background: var(--color-selected-bg);
+}
+
+.cmake-editor-textarea {
+  white-space: pre;
+  overflow: auto;
+}
+
+.cmake-hl-comment {
+  color: var(--color-muted);
+  font-style: italic;
+}
+
+.cmake-hl-string {
+  color: var(--color-ok);
+}
+
+.cmake-hl-var {
+  color: var(--color-accent);
+}
+
+.cmake-hl-command {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.cmake-editor-toolbar .ui-input {
+  min-width: 110px;
+}
+
+.inject-item-label {
+  overflow-wrap: anywhere;
+}
+
+/* --- VS Code 变体说明 --- */
+.variant-note--warn {
+  color: var(--color-warn);
+}
+
+/* --- VS Code 变体表：固定列宽 + 鼠标拖拽调整列宽 ---
+   - table-layout: fixed 让 <colgroup> 的像素列宽精确生效，列宽不再被自动表格算法
+     随机分配（此前 printf 浮点列被撑到 500px+，右侧说明列反而被挤扁）；
+   - width: 100% 让「说明」列（未写死宽度的最后一列）吃掉容器剩余宽度；
+   - min-width 为 9 列最小宽度之和的兜底值（JS 会按当前显式列宽实时更新），
+     窄屏（如 420px）时在 .ui-table-wrap 内部横向滚动，不撑破页面。 */
+#ui-vscode-variants-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 894px;
+}
+
+/* 拖拽热区：贴在表头右侧内边距内（不超出 th，避免被 .ui-table 的 overflow:hidden 裁掉），
+   表头本身是 position: sticky，可作为绝对定位参照 */
+.ui-col-resize {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  background: var(--color-transparent);
+}
+
+.ui-col-resize:hover,
+.ui-col-resize.is-active {
+  background: var(--color-focus-ring);
+}
+
+/* 拖拽期间全页保持列宽调整光标并禁止误选文本（JS 在 pointerup 时移除该类） */
+body.is-col-resizing,
+body.is-col-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* --- 合并烧录状态/进度 --- */
+.merge-status.is-error {
+  color: var(--color-danger);
+}
+
+.ui-progress[hidden] {
+  display: none;
+}
+
+.dialog-preview--tall {
+  min-height: 320px;
+  max-height: 60vh;
+}
+
+.dialog-inline-form .ui-select {
+  width: auto;
+  min-width: 140px;
+}
+
+/* --- 目录浏览器条目 --- */
+.dirbrowser-entry__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dirbrowser-entry__meta {
+  margin-left: auto;
+  flex: 0 0 auto;
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+}
+
+.artifact-tree__item .file-tree__icon {
+  flex: 0 0 auto;
+}
+
+/* --- 快捷键捕获提示错误态 --- */
+.shortcut-capture-hint.is-error {
+  color: var(--color-danger);
+}
+
+.shortcut-capture-hint[hidden] {
+  display: none;
+}
+
+/* ==========================================================================
+   第 5 批设计反馈：构建页「关于」按钮红点 + 「关于」模态内容 + 右下角更新提示
+   --------------------------------------------------------------------------
+   颜色一律走 tokens 变量（--color-danger / --color-card / --color-surface-alt 等），
+   深浅主题自动适配；所有样式只属于 build-gui 业务组件，不改 vendor/**。
+   ========================================================================== */
+
+/* 「关于」按钮：作为红点定位参照；不再额外加右内边距——按钮现为「配置快捷键」正下方的
+   整行宽按钮（与配置快捷键同宽同高同 padding），红点贴按钮内右上角，不会压到居中文字，
+   同时保持两按钮文字居中位置与内边距完全一致 */
+.about-btn {
+  position: relative;
+}
+
+/* 有新版本时按钮右上角的小红点：
+   - 8px 圆点 + 2px 卡片色描边（与按钮/面板底色融合，深色主题也不会糊成一团）；
+   - absolute 定位在按钮内右上角，不参与文字排版，因此不遮「关于」二字；
+   - 默认 hidden（HTML 带 hidden 属性），由 views/about.js 按检查结果切换；
+   - pointer-events: none 避免挡住按钮点击（点击红点区域等同点击按钮）。 */
+.about-dot {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-danger);
+  box-shadow: 0 0 0 2px var(--color-card);
+  pointer-events: none;
+}
+
+.about-dot[hidden] {
+  display: none;
+}
+
+/* 「关于」模态内容排布：比通用 .dialog-form-stack 略紧凑（间距 8px / 内边距 12px），
+   让 1400x900 等常见视口下「关于」模态的页脚「关闭」按钮不用滚动也能完整看到 */
+.about-dialog .ui-dialog__body {
+  padding: var(--space-3) var(--space-4);
+}
+
+.about-stack {
+  gap: var(--space-2);
+}
+
+/* 「关于」模态：顶部品牌/版本区 */
+.about-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-alt);
+}
+
+.about-hero__brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.about-hero__name {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  line-height: var(--line-height-tight);
+}
+
+.about-hero__desc {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-muted);
+  line-height: var(--line-height-normal);
+}
+
+.about-hero__version {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+  text-align: right;
+}
+
+.about-hero__version-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
+}
+
+.about-hero__version-value {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--color-accent);
+}
+
+.about-hero__channel {
+  font-size: var(--font-size-xs);
+}
+
+/* 「关于」模态：分区（更新信息 / 版本日志） */
+.about-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.about-update-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.about-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+}
+
+.about-kv__label {
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
+}
+
+.about-kv__value {
+  font-size: var(--font-size-sm);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* 检查结果状态行：检查中/已是最新/有新版本/失败分别用中性/正常/强调/危险色区分 */
+.about-update-status {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-muted);
+  line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
+}
+
+.about-update-status.is-ok {
+  color: var(--color-ok);
+}
+
+.about-update-status.is-available {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.about-update-status.is-error {
+  color: var(--color-danger);
+}
+
+/* 更新/检查的补充提示（如「当前版本暂未接入在线升级接口」或预览模拟更新完成） */
+.about-update-message {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-info);
+  border-radius: var(--radius-sm);
+  background: var(--color-info-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
+}
+
+.about-update-message[hidden] {
+  display: none;
+}
+
+.about-update-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.about-update-notes[hidden] {
+  display: none;
+}
+
+.about-subtitle {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.about-notes-list {
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+/* 版本日志：限高内部滚动，避免长 changelog 把模态撑得过高（模态自身也支持滚动） */
+.about-changelog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 240px;
+  overflow: auto;
+  padding-right: var(--space-1);
+}
+
+.about-changelog__entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+}
+
+.about-changelog__entry.is-latest {
+  border-color: var(--color-accent);
+  background: var(--color-surface-alt);
+}
+
+.about-changelog__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.about-changelog__version {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+
+.about-changelog__date {
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
+}
+
+.about-changelog__items {
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+}
+
+.about-changelog__empty {
+  margin: 0;
+  padding: var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-muted);
+}
+
+/* 窗口右下角更新提示（toast/通知）：
+   - position: fixed 浮在页面右下角、状态栏上方（+36px 让开 32px 状态栏），z-index 55
+     （低于普通 Toast 的 60 与原生 dialog 的 top-layer，不抢模态交互）；
+   - 不阻塞主操作：仅自身区域接收点击（外框无全屏遮罩），可关闭/稍后；
+   - 窄屏（如 420px）宽度自适应 min(380px, calc(100vw - 32px))，不横向溢出。 */
+.update-toast {
+  position: fixed;
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + 36px);
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(380px, calc(100vw - 32px));
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+}
+
+.update-toast[hidden] {
+  display: none;
+}
+
+.update-toast__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.update-toast__title {
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-tight);
+}
+
+.update-toast__body {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-muted);
+  line-height: var(--line-height-normal);
+  overflow-wrap: anywhere;
+}
+
+.update-toast__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* 窄屏（≤520px）：关于模态的版本/更新 K-V 改为单列，顶部版本区左对齐，避免挤压溢出 */
+@media (max-width: 520px) {
+  .about-update-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about-hero {
+    align-items: flex-start;
+  }
+
+  .about-hero__version {
+    align-items: flex-start;
+    text-align: left;
+  }
 }

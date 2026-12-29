@@ -291,6 +291,69 @@
     };
   }
 
+  /* 第 5 批设计反馈：关于 / 更新检查的离线示例数据。
+     预览模式不联网、不读取远程清单，按场景模拟三种自动检查结果（与既有三场景一一对应）：
+       - default  -> checkState:'update'  ：有 0.2.0 新版本（默认场景：红点 + 右下角更新提示可见）
+       - empty    -> checkState:'latest'  ：已是最新（无红点、不弹窗，验证手动检查「已是最新」）
+       - error    -> checkState:'error'   ：检查失败（无红点、不弹窗，验证失败态）
+     版本日志/更新说明内容一律存 labels 键（about.changelog.*），本文件只放结构与版本号/日期等数据。 */
+  function demoUpdates(kind) {
+    var fullChangelog = [
+      {
+        version: '0.2.0',
+        date: '2026-02-18',
+        items: [
+          'about.changelog.0_2_0.1',
+          'about.changelog.0_2_0.2',
+          'about.changelog.0_2_0.3'
+        ]
+      },
+      {
+        version: '0.1.0',
+        date: '2026-01-02',
+        items: [
+          'about.changelog.0_1_0.1',
+          'about.changelog.0_1_0.2'
+        ]
+      }
+    ];
+    var baseChangelog = [fullChangelog[1]];
+    if (kind === 'update') {
+      return {
+        currentVersion: '0.1.0',
+        channel: 'stable',
+        checkState: 'update',
+        latestVersion: '0.2.0',
+        releasedAt: '2026-02-18',
+        notes: fullChangelog[0].items.slice(),
+        changelog: fullChangelog,
+        errorKey: ''
+      };
+    }
+    if (kind === 'error') {
+      return {
+        currentVersion: '0.1.0',
+        channel: 'stable',
+        checkState: 'error',
+        latestVersion: '',
+        releasedAt: '',
+        notes: [],
+        changelog: baseChangelog,
+        errorKey: 'about.update.statusError'
+      };
+    }
+    return {
+      currentVersion: '0.1.0',
+      channel: 'stable',
+      checkState: 'latest',
+      latestVersion: '0.1.0',
+      releasedAt: '2026-01-02',
+      notes: fullChangelog[1].items.slice(),
+      changelog: baseChangelog,
+      errorKey: ''
+    };
+  }
+
   var LOGS_DEFAULT = [
     { time: '09:00:00', level: 'info', text: '预览已加载：Phase 1 静态骨架（无后端、无网络、无构建）' },
     { time: '09:00:01', level: 'cmd', text: 'cmake --preset sample_ctrl_h7-debug' },
@@ -329,6 +392,8 @@
       git: demoGit(),
       shortcuts: demoShortcutActions(),
       dirbrowser: demoDirBrowser(),
+      /* 默认场景：自动检查发现新版本（关于按钮红点 + 右下角更新提示） */
+      updates: demoUpdates('update'),
       logs: LOGS_DEFAULT,
       status: { textKey: 'status.ready', percent: 0, errors: 1, warnings: 1 }
     };
@@ -374,6 +439,8 @@
       git: { currentBranch: '', branches: [], commitFiles: [], history: '', worktrees: [], pull: { current: '', upstream: '' } },
       shortcuts: demoShortcutActions(),
       dirbrowser: { drives: ['C:', 'D:', 'E:'], path: '', entries: [] },
+      /* 空数据场景：更新检查结果为「已是最新」（用于验证无新版本时红点隐藏、不弹窗） */
+      updates: demoUpdates('latest'),
       logs: LOGS_EMPTY,
       status: { textKey: 'status.ready', percent: 0, errors: 0, warnings: 0 }
     },
@@ -400,6 +467,8 @@
       git: demoGit(),
       shortcuts: demoShortcutActions(),
       dirbrowser: demoDirBrowser(),
+      /* 错误场景：更新检查失败态（无红点、不弹窗；手动检查更新同样得到失败结果） */
+      updates: demoUpdates('error'),
       logs: LOGS_ERROR,
       status: { textKey: 'status.error', percent: 100, errors: 2, warnings: 3 }
     }

@@ -5,15 +5,24 @@
 
 ---
 
-## 0. 现在是什么状态（Phase 1 / M1）
+## 0. 现在是什么状态（Phase 2b 完成 / M2 前端）
 
 - 本目录 `webui/` 是 build-gui HTML 版的 UI 源目录（**保持 `webui/`，不改名 `ui/`**）。
-- **Phase 1 只做静态骨架 + 离线预览 + UI 基础资产并入 + 检查/快照工具**：
-  - 四个页签（构建 / 环境 / VS Code / CMake）与全部模态框（产品管理 / 产物管理 / 合并烧录 / Git 5 个 / 快捷键 / 目录浏览器）的元素结构、文案键、动作名、表格列都已按旧 Tk 工具 1:1 摆好；
-  - 所有按钮目前只做**静态/占位交互**（切页签、开关模态、渲染示例数据、复制示例文本），**不调用真实后端**、不编译/烧录/调试、不读写 `.gui-state.json`、不碰任何产品仓库；
-  - 真正的后端桥接（本地 HTTP/SSE 服务、编译/烧录/工具链安装/Git/CMake 写盘等）在 **Phase 2** 接入，见 `memory/wp-html/phase1-bridge-contract.md`。
+- **Phase 2a + 2b 已完成（HTML 功能 1:1 对齐）**：
+  - `index.html` 正式应用壳由本地 Web 服务（`web_main.py`，`127.0.0.1` + 随机 token）提供，`js/api.js` 接通真实 `fetch`/token/SSE/心跳/退出；
+  - **构建页**：产品列表（分支 @ commit）、构建目标表（Ctrl/Shift 多选）、ELF 下拉/刷新、探针与产物投递设置、操作按钮（仅配置/编译/烧录/调试/编译+烧录/编译+烧录+调试/测试连接/停止取消/清理）、删除变体、合并烧录/快捷键入口、全局日志（分级着色/诊断行点击/复制/清空/自动滚动）与状态栏都接真实后端；
+  - **环境页**：工具链表格/重新检测、同步 botyard-skills、手动选择技能仓库目录（目录浏览器）、安装/修复工具链（进度/取消）接真实后端；
+  - **VS Code 页**：产品上下文、变体表格（档位/优化等级/自定义/还原/LTO/printf 浮点/attach）、预览三文件、生成到工程、恢复备份、清理生成项、复制 launch.json 接真实后端；
+  - **CMake 页**：编辑（文件树懒加载、行号/只读提示/轻量高亮/查找替换、保存/保存并配置/外部修改与托管文件冲突确认）、注入配置（include 目录/文件、宏定义、预览、生成/生成并配置/移除）、缓存变量（显示内部变量、BOOL 下拉/文本编辑、应用并配置）接真实后端；
+  - **Git 五对话框**：分支切换（脏工作区显式确认展示全部改动文件；受保护文件 `products/common/app/src/control.c` 只提示不重试）、获取、拉取（三策略）、提交（仅提交勾选文件）、历史、工作树管理（新建/移除 force 二次确认/prune/repair/register）接真实后端；
+  - **产物管理器**：范围/目录浏览器/类型/metadata/非 bin 目录/按产品树/排序/多选（复选框+Ctrl/Shift）/预览/打开/复制剪切粘贴（冲突三选）/粘贴到…/导出到…/删除/重命名/复制路径/系统剪贴板（非 Windows 提示不可用）/添加文件…接真实后端（服务端 session 剪贴板）；
+  - **合并烧录**：boot 产品与变体、app 基址/重置/警告、产物与输出、合并、合并并烧录（确认/流式日志/进度/结果/重试询问）；烧录不主动触发，验证时不点真实烧录；
+  - **产品管理/快捷键/目录浏览器**：产品记录表/发现/扫描/添加/编辑/删除（临时 products.json 写盘经确认）、快捷键捕获/冲突/清除/浏览器保留键提示/持久化、通用目录浏览器接入所有路径选择、最后页签与 CMake 子页签持久化（`web_ui`）；
+  - **关于 / 更新检查（第 5 批设计反馈）**：操作面板「配置快捷键」下方「关于」按钮（两按钮等长等宽）→ 「关于」模态（软件版本、版本日志、更新信息、手动检查更新）；启动自动检查更新，有新版本时「关于」按钮右上角红点 + 窗口右下角更新提示（版本信息 / 更新 / 稍后 / 关闭）；更新源见 `config/ui.config.json` 的 `updates`（预览模式由 mock 场景驱动：默认=有新版本、空数据=已是最新、错误=检查失败；正式模式读配置，`source.manifestUrl` 非空时尝试 GET 线上清单，失败优雅降级；后端尚无真实升级接口时「更新」按钮只提示手动下载，不假装成功）；
+  - `preview.html` 用于**离线静态预览**（mock 场景 default/empty/error，不访问后端，预览模式由 `api.js` 自动走 mock 适配）：**可直接用 `file://` 链接打开，无需本地服务/网络**；预览数据来自生成物 `js/preview-bundle.js`（由 `tools/build_preview_bundle.py` 从 `i18n/labels.zh-CN.json`、`config/ui.config.json`、`pages/*.html`、`dialogs/*.html` 生成，经典 `<script src>` 加载）。`preview.bat/ps1` 仍可用：会先自动重建这个生成物，再保留原来的本地 HTTP 静态预览能力。
+- 接口契约见 `memory/wp-html/phase1-bridge-contract.md`；实现与联调记录见 `memory/wp-html/p2a-frontend-report.md` 与 `memory/wp-html/p2b-frontend-report.md`。
 - **旧 Tk 工具完全没动**：`main.py`、`run.bat`、`run.ps1`、`build_exe.ps1`、`buildgui/**`、`tests/**`、`products.json`、`tools/make_manual.py` 等保持原样，可照常使用。
-- 本次已对工具目录做 `git init` 与提交（基线提交 + Phase 1 提交 + 取消跨工具共享后的自包含调整提交），不 push、不建远端；出问题可用 git 回退（见第 7 节）。
+- 如需真实体验：在仓库根运行 `python web_main.py --dev`（自动打开窗口）或 `python web_main.py --dev --no-open --port <端口>` 后复制打印的 `http://127.0.0.1:<端口>/?token=...` 到浏览器；无 token 的 `/` 页面会提示从工具启动。
 
 ---
 
@@ -33,14 +42,32 @@ python tools/snapshot_ui.py --reason "改颜色前"
 
 改完不等命令，见第 2 节。
 
-### 第 3 步：双击 `webui\preview.bat` 看效果
+### 第 3 步：看效果（推荐直接用 `file://` 链接打开）
 
-- 双击后会启动一个**只监听本机 127.0.0.1** 的静态服务（端口从 8765 起，被占用自动顺延），并自动打开 `preview.html`；
-- 改完 `theme.css` / `labels.zh-CN.json` / `pages/*.html` 的 `[可改]` 区后**刷新浏览器（F5）即可看到变化**；
-- 预览页顶部可切换 mock 场景：`默认`（完整示例数据）、`空数据`（检查空状态）、`错误`（检查错误/警告分级与计数）；也可用地址参数 `preview.html?scenario=empty` / `?scenario=error`、`?view=env` 等；
-- 预览页顶部还有「打开模态骨架」按钮，可逐个打开各模态框检查；
-- 命令行等价：`powershell -NoProfile -ExecutionPolicy Bypass -File .\webui\preview.ps1`（可选 `-Check` 先跑静态检查，`-SelfTest` 自测本地服务，`-NoOpen` 不弹浏览器，`-Port 8800` 指定起始端口）；
-- **注意**：直接双击 `preview.html`（`file://` 打开）会看到「请双击 preview.bat」的提示页，这是预期行为——浏览器不允许 `file://` 读取本地 JSON / 页面片段，本页不会白屏。
+**直接用浏览器 / Orca 标签页打开这个链接即可**（不需要启动任何服务、不需要联网、不需要后端）：
+
+```
+file:///E:/Botyard-hand/botyard-build-gui/webui/preview.html
+```
+
+- 预览页是纯静态自包含的：`preview.html` 用经典 `<script src>` 加载本地 `js/preview-bundle.js`（内含 labels / config / pages / dialogs 生成数据）与 `styles/*.css`，**预览模式完全不调用 fetch/XHR/Worker、不用 ES module、无外链/CDN/网络字体、不依赖 localStorage**（场景/主题状态在内存中，可用 URL 参数 `?scenario=/?view=` 指定）；
+- **只改 CSS**（`styles/theme.css` / `layout.css` / `components.css`）：改完直接刷新浏览器（F5）就能看到，无需重新生成；
+- **改了文案/配置/页面/模态**（`i18n/labels.zh-CN.json`、`config/ui.config.json`、`pages/*.html`、`dialogs/*.html`）：这些是唯一编辑源，但 `file://` 不能读本地 JSON/片段，所以改完需要先刷新生成物再刷新浏览器：
+
+  ```powershell
+  # 在仓库根目录 E:\Botyard-hand\botyard-build-gui 运行（只用 Python 3 标准库）
+  python tools/build_preview_bundle.py            # 重新生成 webui/js/preview-bundle.js
+  python tools/build_preview_bundle.py --check    # 只校验生成物是否与源同步（同步退出 0，过期退出 1）
+  ```
+
+  也可以直接运行 `webui\preview.bat` / `preview.ps1`：它会先自动重建 `preview-bundle.js`，再启动原来的**只监听 127.0.0.1** 的本地静态服务（端口从 8765 起顺延）并打开 HTTP 预览页；
+- 如果改了上述 JSON/页面却忘记重新生成，`file://` 打开的预览页会显示「未找到预览数据包」提示（不会白屏），按提示运行生成脚本后刷新即可；
+- 预览页的整体骨架与正式 app（`index.html`，顶栏 → 页签 → 主区 → 日志 → 状态栏）保持一致；预览专用入口收在顶栏右侧的「预览控制」下拉菜单里（默认收起，不占布局空间），其中包括：
+  - 切换 mock 场景：`默认`（完整示例数据；自动检查更新为「有新版本」→ 关于按钮红点 + 右下角更新提示）、`空数据`（检查空状态；更新检查为「已是最新」无红点/不弹窗）、`错误`（检查错误/警告分级与计数；更新检查为「失败」态）；也可用地址参数 `file:///E:/Botyard-hand/botyard-build-gui/webui/preview.html?scenario=empty` / `?scenario=error`、`?view=env` 等（file:// 下同样支持 URL 查询参数）；
+  - 「打开模态骨架」按钮，可逐个打开各模态框检查（含「关于」）；
+  - 顶栏右侧还可切换深色/浅色主题；
+- 命令行等价：`powershell -NoProfile -ExecutionPolicy Bypass -File .\webui\preview.ps1`（可选 `-Check` 先生成并跑静态检查，`-SelfTest` 自测生成物同步与本地服务，`-NoOpen` 不弹浏览器，`-Port 8800` 指定起始端口）；
+- **注意**：`webui/js/preview-bundle.js` 是生成物，**不要手改**（改了会被下次生成覆盖，`--check` 也会报过期）；老板日常只需改第 2 节的源文件。
 
 ---
 
@@ -85,13 +112,18 @@ python tools/check_ui.py
 # 只跑内置 check_ui 自测（透传）
 python tools/check_ui.py --self-test
 
+# 预览数据包同步校验（检查 webui/js/preview-bundle.js 是否与 labels/config/pages/dialogs 一致）
+python tools/build_preview_bundle.py --check
+
 # 改前/改后快照（默认备份到 backups\webui-<时间戳>\，被 .gitignore 忽略）
 python tools/snapshot_ui.py --reason "调整前"
 python tools/snapshot_ui.py --ui-dir webui --reason "Phase 1 验收"
 
-# 预览服务自测（启动本地服务 → 校验 preview.html/labels/config/片段 HTTP 200 → 自动停止）
+# 预览自测（重建预览数据包 → --check 确认同步 → 启动本地服务校验 preview.html/labels/config/片段/bundle HTTP 200 → 自动停止）
 powershell -NoProfile -ExecutionPolicy Bypass -File .\webui\preview.ps1 -SelfTest
 ```
+
+> 改完 `labels.zh-CN.json` / `ui.config.json` / `pages/*.html` / `dialogs/*.html` 后，若用 `file://` 预览，先运行 `python tools/build_preview_bundle.py`，再刷新浏览器；`preview.ps1` / `preview.bat` 会自动重建。`styles/*.css` 不进生成物，刷新即生效。
 
 `check_ui.py` 常见报错怎么改：
 
@@ -111,8 +143,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\webui\preview.ps1 -SelfTes
 ```
 webui/
 ├─ index.html                 正式应用壳（Phase 2 起由本地 HTTP 服务提供；顶栏/四页签/全局日志/状态栏/模态容器）
-├─ preview.html               离线静态预览页（mock 场景切换 + 模态快捷入口 + 主题切换）
-├─ preview.bat / preview.ps1  双击启动本地静态预览（python -m http.server，127.0.0.1，端口 8765 起找空闲）
+├─ preview.html               离线静态预览页（直接用 file:// 打开即可；mock 场景切换 + 模态快捷入口 + 主题切换）
+├─ preview.bat / preview.ps1  可选启动器：先重建 js/preview-bundle.js，再启动本地静态预览（python -m http.server，127.0.0.1，端口 8765 起找空闲）
 ├─ README-UI.md               本文件
 ├─ styles/
 │  ├─ theme.css               ★ 老板可改：主题变量覆盖（颜色/日志配色/字体），唯一允许颜色字面量的本地 CSS
@@ -128,15 +160,30 @@ webui/
 │  ├─ merge.html              合并烧录    ├─ shortcuts.html  快捷键
 │  ├─ git-branch.html         切换分支    ├─ git-pull.html   拉取
 │  ├─ git-commit.html         提交        ├─ git-history.html 历史
-│  ├─ git-worktree.html       工作树      └─ dir-browser.html 通用目录浏览器
+│  ├─ git-worktree.html       工作树      ├─ dir-browser.html 通用目录浏览器
+│  └─ about.html              关于（版本/版本日志/更新信息/手动检查更新）+ 右下角更新提示
 ├─ js/
-│  ├─ app.js                  启动/加载 labels+config+片段/视图切换/渲染 mock 数据/file:// 提示
-│  ├─ actions.js              所有 data-action 注册表（Phase 1 占位/最小交互；不调用真实后端）
-│  ├─ api.js                  call(action, payload) 适配层抽象（Phase 1 mock；Phase 2 换 fetch+token）
-│  ├─ state.js                前端状态容器
+│  ├─ app.js                  启动（bootstrap→products/reload→SSE/心跳）/视图切换/SSE 事件分发/状态栏/动态确认框/视图委托/web_ui 持久化
+│  ├─ actions.js              所有 data-action 注册表（全部接真实视图；预览模式本地演示/占位提示）
+│  ├─ api.js                  真实 fetch + token（URL→sessionStorage→内存）+ X-Botyard-Token + 统一错误信封 + SSE 重连/since + 10s 心跳 + 退出；preview 模式走 mock
+│  ├─ state.js                前端状态容器（正式 /api/bootstrap 字段与预览 mock 字段兼容）
+│  ├─ components/log.js       日志面板（批量渲染、分级 .log-err/.log-warn/.log-ok/.log-cmd/.log-info/.log-out、诊断行点击、限量 DOM/状态、计数、自动滚动）
+│  ├─ views/build.js          构建页真实交互（产品/目标多选/ELF/探针/投递/作业/清理/停止/删除变体入口）
+│  ├─ views/env.js            环境页真实交互（工具链表格/重新检测/skills/安装进度与取消）
+│  ├─ views/vscode.js         VS Code 页（context/plan/apply/restore/cleanup/launch-text/delete-variant）
+│  ├─ views/cmake.js          CMake 页（tree/read/save/inject/cache 三子页签 + 轻量高亮/查找替换）
+│  ├─ views/git.js            Git 五对话框（branches/switch/fetch/pull/commit/log/worktrees*）
+│  ├─ views/artifacts.js      产物管理器（scan/preview/copy/cut/paste/export/delete/rename/system*/按产品树/多选/排序）
+│  ├─ views/products.js       产品管理（discover/scan/add/edit/delete/open products.json）
+│  ├─ views/merge.js          合并烧录（plan/merge/flash + merge_flash_done 交互）
+│  ├─ views/shortcuts.js      快捷键（捕获/校验/冲突/持久化/全局触发）
+│  ├─ views/about.js          关于 / 更新检查（自动+手动检查、关于按钮红点、右下角更新提示、预览模拟更新）
+│  ├─ views/dir_browser.js    通用目录/文件浏览器（/api/fs/list 多选/懒加载/双击进入）
+│  ├─ preview-bundle.js       [生成物/勿手改] 预览数据包（window.__PREVIEW_BUNDLE__ = labels/config/pages/dialogs），
+│  │                          由仓库根 tools/build_preview_bundle.py 生成，供 file:// 直接打开的 preview.html 使用
 │  └─ mock.js                 预览用中性示例数据 + default/empty/error 场景（无真实仓库路径/提交号）
 ├─ i18n/labels.zh-CN.json     ★ 全部界面文案键（build.* / env.* / vscode.* / cmake.* / dialogs / table.* 等）
-├─ config/ui.config.json      默认页签/面板/表格列与宽度/快捷键默认（空）
+├─ config/ui.config.json      默认页签/面板/表格列与宽度/快捷键默认（空）/updates 版本与更新源配置
 └─ vendor/botyard-ui/         build-gui 自有 UI 基础资产（原 0.1.0 UI 基线 commit 69853f2 并入，随仓库自包含；只读；含 VERSION、VENDORED.md、tokens/、components/、js/ui-core.js、preview/、docs/、tools/ 等）
 ```
 
@@ -163,18 +210,29 @@ webui/
 
 ---
 
-## 8. Phase 2 还要接什么（当前明确不做）
+## 8. Phase 2b 已接入内容（本轮完成）
 
-- 本地 HTTP/SSE 服务（`web_main.py`、`web_serv*.py`，`127.0.0.1` + 随机端口 + 随机 token + Host/Origin 校验），前端 `api.js` 从 mock 切到真实 `fetch`；
-- 构建/配置/清理/烧录/调试/测试连接/取消的真实执行与日志流；
-- 环境页工具链检测/安装进度/取消、`botyard-skills` 同步；
-- VS Code 页 plan/apply/restore/cleanup、CMake 文件读取/保存/注入生成/缓存应用；
-- Git 五对话框、产物管理、合并烧录、产品管理/添加工程、目录浏览器、快捷键配置的真实交互；
-- 快捷键捕获与持久化、工程 2 秒自动重载、产品右键菜单、日志诊断行跳转 VS Code；
-- 本页所有「Phase 1 仅静态骨架」占位提示对应功能。
+- VS Code 页 plan/apply/restore/cleanup/delete-variant/launch-text 与三文件预览；
+- CMake 文件树懒加载/编辑保存（外部修改与托管文件确认）/注入配置/缓存变量三子页；
+- Git 五对话框（分支切换含脏工作区与受保护文件红线、拉取三策略、提交仅勾选文件、历史、工作树管理）与产品右键 Git 入口；
+- 产物管理（服务端 session 剪贴板、预览、复制/剪切/粘贴三选冲突、粘贴到…、导出到…、删除、重命名、复制路径、添加文件…、系统剪贴板非 Windows 提示）；
+- 合并烧录（`/api/merge/plan|merge|flash` 与 `merge_flash_done`/`job_done` 前端交互；不主动触发真实烧录）；
+- 产品管理（发现/扫描/添加/编辑/删除）与通用目录浏览器（`/api/fs/list` 接入投递根目录、添加工程、产物粘贴/导出/添加文件、CMake include、技能仓库、工作树路径）；
+- 快捷键捕获/冲突/清除/浏览器保留键提示/持久化与全局触发；`web_ui` 最后页签/CMake 子页签刷新恢复。
+- 联调与验证记录见 `memory/wp-html/p2b-frontend-report.md`（真实后端 + 契约桩 + 无头浏览器）。
+
+---
+
+## 8.1 第 5 批设计反馈补充（关于 / 自动检查更新）
+
+- **产品面板加宽**：`styles/layout.css` 的 `.build-layout` 列宽由 `minmax(220px, 270px) minmax(0, 1.5fr) minmax(250px, 300px)` 调整为 `minmax(260px, 320px) minmax(0, 1.5fr) minmax(250px, 300px)`（`ui.config.json` 的 `panels.build.products.width` 同步为 320）；1400×900 / 1280×800 下中间构建目标与右侧探针/操作布局、底部对齐与滚动不变，≤1100px 仍单栏。
+- **第 7 批：产品面板 + 右侧探针/操作列继续加宽**：`.build-layout` 列宽调整为 `minmax(300px, 380px) minmax(360px, 1.5fr) minmax(280px, 360px)`（`ui.config.json` 的 `build.products.width` 同步 380、`build.probe.width` 同步 360）；1920/1400/1280 下左列 380、右列 360（各 +60px），1101 下约 352.5 / 360 / 332.5（仍各加宽约 32.5px，中间列最小 360px 兜底、表内横向滚动）；三栏底部对齐、右列内部滚动与标题吸顶、≤1100px 单栏行为不变。
+- **版本 / 版本日志 / 更新信息数据来源**：正式模式读 `config/ui.config.json` 的 `updates`（`currentVersion` / `channel` / `checkOnStart` / `source` / `latest` / `changelog`；说明与日志文本以 labels 键存于 `labels.zh-CN.json` 的 `about.*`）。无真实远程更新源时 `source.manifestUrl` 留空，只在本地比较配置版本；填了 http/https 清单地址时自动检查会尝试 GET 该 JSON 清单（5 秒超时），失败降级为「检查失败」态。后续接入真实升级服务：在后端实现 `/api/update/check|apply`、`api.js` 注册动作，再替换 `views/about.js` 的检查/更新逻辑。
+- **预览模式**：不联网、不读远程清单，由 `mock.js` 三个场景的 `updates` 驱动（默认=有新版本 v0.2.0 / 空数据=已是最新 v0.1.0 / 错误=检查失败）；「更新」按钮只本地模拟（0.7 秒后当前版本变为最新版本并提示）。手动「检查更新」与红点/弹窗联动：查出已是最新或失败时清除红点并收起提示；「稍后/关闭」只收起右下角提示并记住版本号（同版本不重复弹），红点保留。
+- **正式模式「更新」按钮**：后端尚无真实升级接口，点击后如实提示手动下载新版本（不假装升级成功）；后续接入点写在 `ui.config.json` 的 `updates.source.note`。
 
 ---
 
 ## 9. 一句话备忘
 
-> **改颜色去 `styles/theme.css`，改文字去 `i18n/labels.zh-CN.json`，调布局去 `pages/*.html` 的 `[可改]` 区；别动 `[勿改]` 和 `vendor/`；改完双击 `preview.bat` 看效果，`python tools/check_ui.py` 必须 0 错误；出问题用 `backups\` 或 git 回退。**
+> **改颜色去 `styles/theme.css`（改完刷新即生效），改文字去 `i18n/labels.zh-CN.json`，调布局去 `pages/*.html` 的 `[可改]` 区；别动 `[勿改]`、`vendor/` 和生成物 `js/preview-bundle.js`；看效果直接打开 `file:///E:/Botyard-hand/botyard-build-gui/webui/preview.html`，改了 JSON/配置/页面片段先运行 `python tools/build_preview_bundle.py`（或运行 `preview.bat` 自动重建）；`python tools/check_ui.py` 必须 0 错误；出问题用 `backups\` 或 git 回退。**

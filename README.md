@@ -213,15 +213,21 @@ python main.py --ui-selftest          # 只创建界面然后退出
 
 ## 产品清单
 
-`products.json` 是唯一入口，`path` 相对本文件：
+`products.json` 是唯一入口，`path` 支持相对本文件或绝对路径：
 
 | id | 类型 | 说明 |
 |---|---|---|
-| `botyard-hand4-core` | team-dev | S1/S2 主控（H723），3 变体 × 2 档 + `all` |
-| `botyard-head` | team-dev | core 的 git worktree，独立成项，详情里能看到 `分支@commit` |
-| `botyard-hand-d22-finger-v4` | team-dev | S2 手指（G031），单变体 `daq-s2-finger` |
-| `botyard-hand-d22-palm-v4` | team-dev | S2 手掌（G474），单变体 `daq-s2-palm`；Release 刻意 `-O0` |
-| `botyard-hand3-bootloader` | presets-only | 12 个 preset，无 `team-dev.json`、无 `-debug` 档、无自带 OpenOCD cfg |
+| `botyard-hand-ctrl-core` | team-dev | S1/S2 主控（H723），3 变体 × 2 档 + `all` |
+| `botyard-hand-daq-palm` | team-dev | S2 手掌（G474），单变体 `daq-s2-palm`；Release 刻意 `-O0` |
+| `botyard-hand-daq-finger` | team-dev | S2 手指（G031），单变体 `daq-s2-finger` |
+| `botyard-hand-drive-bdc` | team-dev | 有刷电机驱动（CMake 工程） |
+| `botyard-hand-drive-bldc` | team-dev | 无刷电机驱动（CMake 工程） |
+| `botyard-hand-boot` | presets-only | 引导程序（G0/G4/H7）；探针目标按变体的家族表自动推断 |
+| `botyard-hand-d22-core-h7` | git-only | H3 主控（当前无 CMake 配置，只读展示 git 信息） |
+| `botyard-hand-d22-finger` | team-dev | H3 手指（CMake 工程） |
+| `botyard-hand-d22-palm` | team-dev | H3 手掌（CMake 工程） |
+
+> 上表与 `products.json` 当前登记的 9 个产品保持一致（2026-12-28 同步）。
 
 启动时会递归扫工具目录附近（自身、上一层、上两层，最深 4 层，跳过 build/.git 等），发现没登记的 `team-dev.json` / `CMakePresets.json` 就在日志里提示，但不会自动改 `products.json`。`products.json` 里路径失效的记录会按目录名在扫描结果里自动重定位；工具被放到别的目录/别的盘也能找到工程。
 
