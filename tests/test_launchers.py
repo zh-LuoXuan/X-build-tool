@@ -1,4 +1,4 @@
-"""启动脚本回归：cmd 批处理必须 CRLF + 纯 ASCII，否则会吃掉行首字符。"""
+"""生成的 GDB 批处理脚本回归：cmd 批处理必须 CRLF + 纯 ASCII，否则会吃掉行首字符。"""
 from __future__ import annotations
 
 import sys
@@ -18,12 +18,6 @@ def _no_lone_lf(text: str) -> bool:
 
 
 class LauncherTests(unittest.TestCase):
-    def test_run_bat_is_crlf_and_ascii(self) -> None:
-        data = (TOOL_DIR / "run.bat").read_bytes()
-        text = data.decode("ascii")          # 必须是纯 ASCII
-        self.assertIn("main.py", text)
-        self.assertTrue(_no_lone_lf(text), "run.bat 里有非 CRLF 换行")
-
     def test_gdb_bat_is_crlf_and_ascii(self) -> None:
         text = commands.gdb_bat("t", Path("E:/p"), Path("E:/g/gdb.exe"),
                                 Path("E:/p/x.elf"), Path("E:/c/x.gdb"))

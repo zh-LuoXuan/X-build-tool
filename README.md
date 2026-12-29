@@ -1,12 +1,12 @@
-# Botyard 构建工具
+# X-build-tool
 
-按 `team-dev-config` 的约定，把 CMake 工程的**编译 / 烧录 / 调试**收到一个窗口里：选产品 → 选变体和档位 → 点按钮。
+按 `team-dev-config` 的约定，把 CMake 工程的**编译 / 烧录 / 调试**收到一个窗口里：选产品 → 选变体和档位 → 点按钮。HTML/Web 版（`web_main.py` + `webui/`）是当前正式版本。
 
 > 详细用户手册（Word，10 页，带界面截图）：[`docs/用户手册.docx`](docs/用户手册.docx)
 > Markdown 源：[`docs/用户手册.md`](docs/用户手册.md)，由 [`tools/make_manual.py`](tools/make_manual.py) 生成。
 
 - 只读产品工程：`team-dev.json`、`CMakePresets.json`、`build/` 默认不写。例外只有三处，且都会先备份：`VS Code` 页签生成配置、`调试` 写一条 launch 配置、工具链装好后补写 `.vscode/settings.json`。
-- 轻依赖：Python 3.9+ 标准库 + tkinter；文件拖放用 `tkinterdnd2`（已打进 exe；源码运行需 `pip install tkinterdnd2`，没装时只是不能跨应用拖拽，按钮操作不受影响）。要发给没装 Python 的同事，直接打单文件 exe。
+- 轻依赖：Python 3.9+ 标准库（Web 版入口 `web_main.py` 不依赖 tkinter）；前端在 `webui/`，本地 HTTP/SSE 服务只监听 `127.0.0.1` 并用随机 token 校验；打包后的单文件 exe 目标机无需 Python。
 - 工具链按 `toolchain.lock.json` 解析绝对路径，不信任 `PATH`（本机 PATH 上的 cmake 是 4.4.2，锁里是 4.4.4）。优先用产品自己的锁表；产品没有时用工具自带的 `tools/setup/toolchain.lock.json`（打包后的 exe 用内嵌副本），所以没有 `tools/setup/` 的工程也能编译。
 - **工具链自动安装**：启动时自检，缺 cmake / ninja / gcc / openocd 就按锁表下载 → 校验 SHA256 → 解压 → 验证版本；状态栏进度条显示整体百分比与当前步骤（下载某组件 / 校验 / 解压 / 验证）；锁表里有 `host-gcc`（宿主机测试用的原生 MinGW-w64 GCC）时也一并安装，不需要 PowerShell，也不依赖各工程的 `install-toolchain.ps1`。
 
@@ -17,19 +17,19 @@
 ## 快速开始
 
 ```powershell
-# 1) exe：一条命令打包 + 安装 + 建桌面快捷方式
-pwsh -File .\build_exe.ps1 -Shortcut
+# 1) 源码运行（开发/调试用，工程目录里就能用；自动打开浏览器窗口）
+python web_main.py
+python web_main.py --dev              # 开发模式：静态资源禁缓存 + 监听 webui/ 变更
+python web_main.py --no-open          # 只启动服务并打印带 token 的 URL
 
-# 2) 用 Python 跑（开发/调试用，工程目录里就能用）
-.\run.bat
-pwsh -File .\run.ps1
+# 2) 打包：单文件 exe + 安装包 + 免安装软件包（输出到 release/）
+pwsh -File .\build_exe_web.ps1
 ```
 
-启动后：左边选产品 → 中间选构建目标 → 右边点操作。第一次运行会做一次工具链自检；缺了会**自动在后台装**（联网下载约几百 MB），进度打在日志里。
+启动后：左边选产品 → 中间选构建目标 → 右边点操作。第一次运行会做一次工具链自检；缺了会**自动在后台装**（联网下载约几百 MB），进度打在日志里。`products.json` 放在 exe 同目录（或工具根目录）即生效。
 
-- exe 就放在本工具目录里（`botyard-build-gui\BotyardBuildTool.exe`），和 `products.json` 同级，相对路径直接生效。
-- `build_exe.ps1` 会同时刷新桌面快捷方式。
-- exe 是窗口程序；`--list` / `--smoke` 这类命令行模式用 Python 版跑（`python main.py --list`），装好的 exe 从终端跑也能看到输出。
+- `build_exe_web.ps1` 默认把 `web_main.py` + `webui/` + `tools/setup/toolchain.lock.json` 打成单文件 exe，并生成 Windows 安装包与 zip 软件包（详见下方「HTML/Web 版打包」）。
+- 旧 Tk 入口 `main.py` / `run.bat` / `run.ps1` / `build_exe.ps1` 已删除。
 
 ### 工具链与离线安装
 
@@ -57,23 +57,41 @@ pwsh -File .\run.ps1
 
 `E:\Botyard-hand\Botyard-hand4` 整个目录带 **Low 完整性标签**（沙箱 ACL 的遗留）。**在目录里直接复制/新建的 exe 会继承 Low 标签**，运行时会被降权：轻则 PyInstaller 解压失败（`Could not create temporary directory!`），重则 `cmake` 写不了 `build/`。
 
-`build_exe.ps1` 已经绕开了这个坑，流程是：
+`build_exe_web.ps1` 已经绕开了这个坑，流程是：
 
-1. 在工作区里打包（PyInstaller 子进程只能写工作区）；
-2. 把 exe 复制到工程外的 Medium 目录，换掉 Low 标签；
-3. 再 **Move** 回工具目录——同卷 Move 会保留文件自己的标签，所以最终 exe 是 Medium。
+1. 在工作区里 PyInstaller 打包；
+2. 把 exe / 安装包 / zip 复制到上级 Medium 中转目录，换掉 Low 标签；
+3. 再 **Move** 到 `release/`——同卷 Move 会保留文件自己的标签，所以最终产物是 Medium；脚本还会对每个产物检查不得带 Low 标签。
 
-所以：**exe 只认 `build_exe.ps1` 生成的那一份；不要用复制/另存的方式覆盖它**，否则会被降权。升级/改代码后重新跑一次 `build_exe.ps1` 即可。
+所以：**发布用产物统一由 `build_exe_web.ps1` 生成；不要用复制/另存的方式覆盖 release 里的 exe**，否则会被降权。升级/改代码后重新跑一次 `build_exe_web.ps1` 即可。
 
-排查命令：`BotyardBuildTool.exe --env`（或 `python main.py --env`）会打印「进程完整性」，Medium 正常，Low 说明被复制坏了。
+排查命令：`X-build-tool.exe --env`（或 `python web_main.py --env`）会打印「进程完整性」，Medium 正常，Low 说明被复制坏了。
 
-`python.exe` 装在用户目录，不受这些标签影响，所以 Python 版（`run.bat`）随便跑。
+`python.exe` 装在用户目录，不受这些标签影响，所以源码版（`python web_main.py`）随便跑。
 
 ### 分发 exe
 
-把 `botyard-build-gui` 里的 `BotyardBuildTool.exe` + `products.json`（可选锁表 `tools/setup/toolchain.lock.json` 一起带）拷走即可；别的机器没有这个 Low 标签问题，复制过去能正常跑。
+`build_exe_web.ps1` 会输出到 `release/X-build-tool-<版本>-win-x64/`：单文件 `X-build-tool-<版本>-win-x64.exe`（与 `products.json` 同目录直接运行）、`...-Setup.exe` 安装包和 `...zip` 免安装软件包。
 
 目标机第一次启动会自检工具链，缺了自动下载安装（联网）或读 `BOTYARD_TOOLCHAIN_ARCHIVE` 做离线安装；`products.json` 的 `path` 按目标机的工程位置改成相对或绝对即可。注意 exe 没签名，首次运行 Windows 会弹 SmartScreen（更多信息 → 仍要运行）。
+
+### HTML/Web 版打包（安装包 + 软件包）
+
+```powershell
+# 默认产品名 X-build-tool，版本读取 buildgui/__init__.py 的 __version__，输出到 release/X-build-tool-<版本>-win-x64/
+pwsh -File .\build_exe_web.ps1
+# 指定版本（例如 1.0.0）
+pwsh -File .\build_exe_web.ps1 --version 1.0.0
+# 只打包不做最后的安装/解压自检
+pwsh -File .\build_exe_web.ps1 -SkipVerify
+```
+
+- `release/<product>-<version>-win-x64/<product>-<version>-win-x64.exe`：单文件免安装可执行程序（默认 `X-build-tool-1.0.0-win-x64.exe`）；与同目录的 `products.json` 一起直接运行即可，无需安装。发布目录也会附带 `products.json` 与 `README.md`。
+- `release/<product>-<version>-win-x64/<product>-<version>-win-x64-Setup.exe`：Inno Setup 安装包（默认 product 为 `X-build-tool`）。按当前用户安装到 `%LOCALAPPDATA%\Programs\X-build-tool`（不弹 UAC；默认不装到 Program Files，因为工具运行时要写 exe 同级的 `.gui-state.json` 和 `tools/setup`），创建开始菜单/桌面快捷方式与卸载项；覆盖安装保留已有 `products.json`。
+- `release/<product>-<version>-win-x64/<product>-<version>-win-x64.zip`：免安装软件包。解压后运行 `X-build-tool\X-build-tool.exe`，`products.json` 与 exe 同级；`webui/` 与 `tools/setup/toolchain.lock.json` 已内嵌进单文件 exe。
+- 发布目录同时生成 `release-notes.md`、`SHA256SUMS`、`manifest.json`；同版本重打会先把旧目录归档到 `release/archive/` 再做回退检查。首次打包时如果机器上没有 Inno Setup，脚本会自动下载官方 6.7.3 并按当前用户装到 `%LOCALAPPDATA%\botyard-build-tools\innosetup-6.7.3`（也可用 `BOTYARD_INNO_ISCC` 指向已有的 `ISCC.exe`）。
+- 本机工具目录带 Low 完整性标签：脚本使用上级 Medium 中转目录换标签（仓库内 PyInstaller 打包 → 复制到上级 Medium 中转目录 → 同卷 Move 到 `release/`），并对最终产物检查不得带 Low 标签。
+- 打包前自动运行 `python tools/check_ui.py` 与 `python tools/build_preview_bundle.py --check`；打包后默认解压 zip 并静默安装/卸载安装包，各跑一次 `--web-smoke` 验证（`-SkipVerify` 可跳过）。
 
 ## 操作矩阵
 
@@ -91,7 +109,7 @@ pwsh -File .\run.ps1
 
 「调试」不在 GUI 里开 GDB 控制台了——没有源码窗口的单步没意义。GUI 写一条 `[Botyard] <变体> — 烧写并调试` 的 cortex-debug 配置（指向当前 ELF 和 OpenOCD cfg，不挂 `preLaunchTask`），然后用 `code` 打开产品目录；调试由 VS Code 的 cortex-debug 负责（源码、断点、寄存器、调用栈都有）。
 
-「调试」强制 `-debug` 档（LTO 关、带完整调试信息）。core/head 有 `<variant>` 和 `<variant>-debug` 两档；`botyard-hand3-bootloader` 没有 `-debug` 档，就用该 preset 自己的 ELF，日志里会提示。
+「调试」强制 `-debug` 档（LTO 关、带完整调试信息）。core/head 有 `<variant>` 和 `<variant>-debug` 两档；`botyard-hand-boot` 没有 `-debug` 档，就用该 preset 自己的 ELF，日志里会提示。
 
 `all` 是「全部变体（Release）」汇总构建：可以编译、可以烧录（从产物下拉里挑一条），**不能调试**——调试请选具体变体的 Debug 档。
 
@@ -117,20 +135,17 @@ pwsh -File .\run.ps1
 
 「合并并烧录」用构建页当前的探针参数把合并文件写到 `0x08000000`，然后 `dump_image` 读回、逐字节比对；不一致会报首个地址并可重试。烧前全片擦除沿用构建页的勾选。
 
-'## 产物管理（bin / hex）
+## 产物管理（bin / hex）
 
 ![产物管理窗口](docs/ui-artifacts.png)
 
-构建页左下「管理产物…」打开非模态窗口：按工程扫描范围（工具附近 + 「浏览目录…」）收集 `*/build/**/bin/*.bin|hex`，按产品分树，列出名称 / 大小 / 修改时间 / **变体** / **档位**（按 preset 映射，同名文件用「Release / Debug / 全部」区分；「打开所在目录」仍跳到实际 bin 目录）。
+构建页左下「管理产物…」打开产物管理模态框：可按范围与目录浏览器扫描产物，收集 `*/build/**/bin/*.bin|hex`，按产品分树，列出名称 / 大小 / 修改时间 / **变体** / **档位**（按 preset 映射，同名文件用「Release / Debug / 全部」区分；「打开所在目录」仍跳到实际 bin 目录），支持排序与多选（复选框 + Ctrl/Shift）。
 
-- **查看**：hex 显示文本，bin 显示十六进制 dump（前 64 KB，超出截断）；双击用系统默认程序打开。编译/烧录任务完成后窗口会自动重新扫描，新产物排在最前。
-- **复制 / 剪切 / 粘贴**、删除、重命名（F2）、复制路径、导出到…；粘贴冲突时问「覆盖 / 自动改名 / 取消」。
-- **系统复制 / 系统粘贴**：走 Windows 文件剪贴板（CF_HDROP），可以和资源管理器互传，不用拖。
-- **拖动**：**按住 Alt** 拖动已选文件到资源管理器（拖出）或拖到左侧目录树（默认移动，按住 Ctrl 复制）；不按 Alt 的左键拖动是框选。资源管理器拖进列表（拖入）照旧。
+- **查看**：hex 显示文本，bin 显示十六进制 dump（前 64 KB，超出截断）；双击或「打开」用系统默认程序打开。
+- **复制 / 剪切 / 粘贴**、删除、重命名（F2）、复制路径、粘贴到…、导出到…；粘贴冲突时问「覆盖 / 自动改名 / 取消」。
+- **剪贴板**：保存在服务端会话（切换页面后仍可粘贴）；「系统复制 / 系统粘贴」调用 Windows 文件剪贴板（非 Windows 提示不可用）；「添加文件…」通过文件浏览器多选把文件加入剪贴板，再粘贴到目标目录。
 - **过滤**：默认只看 `.bin`；顶部「类型」可切 `bin` / `hex` / `全部`，默认还跳过 `.metadata.bin`；勾「显示 metadata」「包含非 bin 目录」放宽。
-- **表头调整列宽**：只有鼠标在表头竖线左右 8px 内才显示左右调整箭头；移到表头其它位置、数据区或空白处立即恢复普通指针（构建目标、产品管理、产物管理三张表一致）。
-- **全局多选（跨目录）**：选中集合跨目录保留。普通点击选当前文件（其它目录已选保留）；Ctrl+左键加选/取消；Shift+左键连选；左键按住拖动框选（从行或空白处开始，半透明浅蓝框可拖出列表/窗口边界继续框选）；空白处单击清空选择；勾顶部「复选框」后点第一列 ☐/☑ 逐项勾选；「全选当前」「清空选择」；顶部显示已选 N 个（M 个目录）；切换目录/筛选/编译刷新后仍保留（不存在的剔除）。**选中不会自动复制**，只有点「复制 / 剪切 / 系统复制」才写入剪贴板。
-- **跨目录集合**：在不同目录选多个产物 →「复制」→「粘贴到…」选目标目录（系统文件夹对话框里可新建文件夹）→ 一次粘贴成一组；「导出到…」同理；剪切后粘贴是移动；复制/剪切/删除/复制路径/系统复制/拖出都作用于全局已选集合。
+- **多选**：复选框逐项勾选，或 Ctrl/Shift 多选；「全选当前」「清空选择」；顶部显示已选数量；复制/剪切/删除/复制路径/系统复制作用于已选集合。
 
 ### 快捷键
 
@@ -161,7 +176,7 @@ pwsh -File .\run.ps1
 - 写盘前把原文件备份到 `%LOCALAPPDATA%\botyard-build-gui\backups\<产品>\`（不往工程里丢 `.bak`）；生成记录记在 `.gui-state.json` 里，支持「恢复备份」和「清理本工具生成项」。
 - 重复生成是幂等的：先按记录删掉上次生成的条目，再写当前表格的，不会堆重复项。
 - **注意**：这三个文件由 team-dev-config 生成，重跑 `sync-project.py` 会覆盖本次修改；生成时会提示。
-- 没有可编辑优化变量的工程（如 `botyard-hand3-bootloader`、`botyard-torque-controller`）：按现有 preset 生成 configure/build task + launch（不新增 preset，F5 仍可构建）；`botyard-hand-d22-palm-v4` 的 `-O2` 有运行异常风险，表格里会标黄提示。
+- 没有可编辑优化变量的工程（如 `botyard-hand-boot`）：按现有 preset 生成 configure/build task + launch（不新增 preset，F5 仍可构建）；`botyard-hand-d22-palm` 的 `-O2` 有运行异常风险，表格里会标黄提示。
 
 ## CMake 页签：读/改配置、注入 include 与宏、缓存变量
 
@@ -202,14 +217,14 @@ VS Code 那边需要 `cortex-debug` 扩展和 `.vscode/settings.json` 里的 `co
 ## 命令行（不用 GUI 也能验）
 
 ```powershell
-python main.py --list                 # 列出产品和构建目标
-python main.py --env                  # 工具链解析结果
-python main.py --env -p botyard-hand4-core
-python main.py --smoke -p botyard-hand4-core -t ctrl-s2-core_h7-debug   # 真跑 configure + build
-python main.py --ui-selftest          # 只创建界面然后退出
+python web_main.py --list                 # 列出产品和构建目标
+python web_main.py --env                  # 工具链解析结果
+python web_main.py --env -p botyard-hand-ctrl-core
+python web_main.py --smoke -p botyard-hand-ctrl-core -t <preset>   # 真跑 configure + build
+python web_main.py --web-smoke            # 无界面冒烟：8 项检查（启动/静态页/token/SSE/heartbeat/shutdown）
 ```
 
-`--smoke` 不烧录、不动探针，适合确认编译链路。
+`--smoke` 不烧录、不动探针，适合确认编译链路；`--web-smoke` 只验证本地 Web 服务链路，不写真实状态和 `products.json`。
 
 ## 产品清单
 
@@ -283,22 +298,17 @@ python main.py --ui-selftest          # 只创建界面然后退出
 ## 目录
 
 ```
-botyard-build-gui/
-├─ main.py               入口（GUI / --list / --env / --smoke / --ui-selftest）
+X-build-tool/
+├─ web_main.py           Web 版入口（本地 HTTP/SSE 服务 / --list / --env / --smoke / --web-smoke）
+├─ build_exe_web.ps1     打包：单文件 exe + 安装包 + 免安装软件包（Inno Setup）
 ├─ products.json         产品清单
-├─ run.bat / run.ps1     启动脚本（Python 版）
-├─ build_exe.ps1         打包 + 换标签 + 放进工具目录 + 快捷方式
-├─ BotyardBuildTool.exe  打包产物（本地生成，不入库）
-├─ buildgui/
-│  ├─ model.py           预设展开、变体/档位、产物发现、git 信息
-│  ├─ toolchain.py       锁表解析 + 版本校验
-│  ├─ commands.py        cmake / openocd / gdb 命令与脚本
-│  ├─ runner.py          流式执行、取消、端口、开控制台
-│  ├─ ops.py             编译 / 烧录 / 调试编排
-│  ├─ vscode_gen.py      launch.json / tasks.json / preset 生成与恢复
-│  ├─ state.py           .gui-state.json 与缓存目录（含 exe 目录解析）
-│  └─ ui.py              tkinter 界面
-└─ tests/                unittest（不需要板子和探针）
+├─ README.md
+├─ buildgui/             后端逻辑（预设/编译/烧录/VS Code/工具链/Web 服务等）
+├─ webui/                HTML/Web 前端（页面、样式、JS、文案、配置、预览）
+├─ tools/                检查/快照/预览包/手册/工具链锁表/安装包脚本（tools/installer/）
+├─ docs/                 用户手册与界面截图
+├─ tests/                unittest（不需要板子和探针）
+└─ release/              打包产物（本地生成，不入库）
 ```
 
 运行期写入只有两处：工具目录下的 `.gui-state.json`，和 `%LOCALAPPDATA%\botyard-build-gui\`（openocd 临时 cfg、gdb 脚本、日志）。
@@ -308,7 +318,7 @@ botyard-build-gui/
 - 只覆盖 CMake 工程；Keil（bdc / bldc / hand4-bootloader / d22-finger / d22-palm）不在范围内。代码里预留了 `kind`，以后加适配器。
 - 不做 `botyard-flash.exe` 那条串口/CAN 现场升级线。
 - 不做内嵌调试器：调试交给 VS Code 的 cortex-debug（源码、断点、调用栈都在那边）。
-- 不打包 exe（需要 Python）。
+- 安装包仅支持 Windows x64；exe 未签名，首次运行可能弹 SmartScreen。
 
 ## 测试
 

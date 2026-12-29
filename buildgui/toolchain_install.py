@@ -121,7 +121,7 @@ def _mirror_url(url: str) -> str:
 
 def _open_url(url: str, headers: dict | None = None):
     request = urllib.request.Request(
-        url, headers={"User-Agent": "BotyardBuildTool/1.0", **(headers or {})})
+        url, headers={"User-Agent": "X-build-tool/1.0", **(headers or {})})
     return urllib.request.urlopen(request, timeout=30)
 
 

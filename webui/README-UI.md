@@ -21,7 +21,7 @@
   - **关于 / 更新检查（第 5 批设计反馈）**：操作面板「配置快捷键」下方「关于」按钮（两按钮等长等宽）→ 「关于」模态（软件版本、版本日志、更新信息、手动检查更新）；启动自动检查更新，有新版本时「关于」按钮右上角红点 + 窗口右下角更新提示（版本信息 / 更新 / 稍后 / 关闭）；更新源见 `config/ui.config.json` 的 `updates`（预览模式由 mock 场景驱动：默认=有新版本、空数据=已是最新、错误=检查失败；正式模式读配置，`source.manifestUrl` 非空时尝试 GET 线上清单，失败优雅降级；后端尚无真实升级接口时「更新」按钮只提示手动下载，不假装成功）；
   - `preview.html` 用于**离线静态预览**（mock 场景 default/empty/error，不访问后端，预览模式由 `api.js` 自动走 mock 适配）：**可直接用 `file://` 链接打开，无需本地服务/网络**；预览数据来自生成物 `js/preview-bundle.js`（由 `tools/build_preview_bundle.py` 从 `i18n/labels.zh-CN.json`、`config/ui.config.json`、`pages/*.html`、`dialogs/*.html` 生成，经典 `<script src>` 加载）。`preview.bat/ps1` 仍可用：会先自动重建这个生成物，再保留原来的本地 HTTP 静态预览能力。
 - 接口契约见 `memory/wp-html/phase1-bridge-contract.md`；实现与联调记录见 `memory/wp-html/p2a-frontend-report.md` 与 `memory/wp-html/p2b-frontend-report.md`。
-- **旧 Tk 工具完全没动**：`main.py`、`run.bat`、`run.ps1`、`build_exe.ps1`、`buildgui/**`、`tests/**`、`products.json`、`tools/make_manual.py` 等保持原样，可照常使用。
+- **旧 Tk 入口已移除**：`main.py`、`run.bat`、`run.ps1`、`build_exe.ps1` 已删除；Web 版复用的 `buildgui/**` 后端逻辑、`tests/**`、`products.json`、`tools/setup/**` 等保留。
 - 如需真实体验：在仓库根运行 `python web_main.py --dev`（自动打开窗口）或 `python web_main.py --dev --no-open --port <端口>` 后复制打印的 `http://127.0.0.1:<端口>/?token=...` 到浏览器；无 token 的 `/` 页面会提示从工具启动。
 
 ---
@@ -30,7 +30,7 @@
 
 ### 第 1 步：改之前先留个快照（可选但推荐）
 
-在 `E:\Botyard-hand\botyard-build-gui` 目录打开 PowerShell / 终端：
+在 `E:\Botyard-hand\X-build-tool` 目录打开 PowerShell / 终端：
 
 ```powershell
 python tools/snapshot_ui.py --reason "改颜色前"
@@ -47,7 +47,7 @@ python tools/snapshot_ui.py --reason "改颜色前"
 **直接用浏览器 / Orca 标签页打开这个链接即可**（不需要启动任何服务、不需要联网、不需要后端）：
 
 ```
-file:///E:/Botyard-hand/botyard-build-gui/webui/preview.html
+file:///E:/Botyard-hand/X-build-tool/webui/preview.html
 ```
 
 - 预览页是纯静态自包含的：`preview.html` 用经典 `<script src>` 加载本地 `js/preview-bundle.js`（内含 labels / config / pages / dialogs 生成数据）与 `styles/*.css`，**预览模式完全不调用 fetch/XHR/Worker、不用 ES module、无外链/CDN/网络字体、不依赖 localStorage**（场景/主题状态在内存中，可用 URL 参数 `?scenario=/?view=` 指定）；
@@ -55,7 +55,7 @@ file:///E:/Botyard-hand/botyard-build-gui/webui/preview.html
 - **改了文案/配置/页面/模态**（`i18n/labels.zh-CN.json`、`config/ui.config.json`、`pages/*.html`、`dialogs/*.html`）：这些是唯一编辑源，但 `file://` 不能读本地 JSON/片段，所以改完需要先刷新生成物再刷新浏览器：
 
   ```powershell
-  # 在仓库根目录 E:\Botyard-hand\botyard-build-gui 运行（只用 Python 3 标准库）
+  # 在仓库根目录 E:\Botyard-hand\X-build-tool 运行（只用 Python 3 标准库）
   python tools/build_preview_bundle.py            # 重新生成 webui/js/preview-bundle.js
   python tools/build_preview_bundle.py --check    # 只校验生成物是否与源同步（同步退出 0，过期退出 1）
   ```
@@ -63,7 +63,7 @@ file:///E:/Botyard-hand/botyard-build-gui/webui/preview.html
   也可以直接运行 `webui\preview.bat` / `preview.ps1`：它会先自动重建 `preview-bundle.js`，再启动原来的**只监听 127.0.0.1** 的本地静态服务（端口从 8765 起顺延）并打开 HTTP 预览页；
 - 如果改了上述 JSON/页面却忘记重新生成，`file://` 打开的预览页会显示「未找到预览数据包」提示（不会白屏），按提示运行生成脚本后刷新即可；
 - 预览页的整体骨架与正式 app（`index.html`，顶栏 → 页签 → 主区 → 日志 → 状态栏）保持一致；预览专用入口收在顶栏右侧的「预览控制」下拉菜单里（默认收起，不占布局空间），其中包括：
-  - 切换 mock 场景：`默认`（完整示例数据；自动检查更新为「有新版本」→ 关于按钮红点 + 右下角更新提示）、`空数据`（检查空状态；更新检查为「已是最新」无红点/不弹窗）、`错误`（检查错误/警告分级与计数；更新检查为「失败」态）；也可用地址参数 `file:///E:/Botyard-hand/botyard-build-gui/webui/preview.html?scenario=empty` / `?scenario=error`、`?view=env` 等（file:// 下同样支持 URL 查询参数）；
+  - 切换 mock 场景：`默认`（完整示例数据；自动检查更新为「有新版本」→ 关于按钮红点 + 右下角更新提示）、`空数据`（检查空状态；更新检查为「已是最新」无红点/不弹窗）、`错误`（检查错误/警告分级与计数；更新检查为「失败」态）；也可用地址参数 `file:///E:/Botyard-hand/X-build-tool/webui/preview.html?scenario=empty` / `?scenario=error`、`?view=env` 等（file:// 下同样支持 URL 查询参数）；
   - 「打开模态骨架」按钮，可逐个打开各模态框检查（含「关于」）；
   - 顶栏右侧还可切换深色/浅色主题；
 - 命令行等价：`powershell -NoProfile -ExecutionPolicy Bypass -File .\webui\preview.ps1`（可选 `-Check` 先生成并跑静态检查，`-SelfTest` 自测生成物同步与本地服务，`-NoOpen` 不弹浏览器，`-Port 8800` 指定起始端口）；
@@ -97,13 +97,13 @@ file:///E:/Botyard-hand/botyard-build-gui/webui/preview.html
 | `webui/js/*.js` | 逻辑/渲染代码，不是文案；文案请改 labels JSON；确需改逻辑找开发者 |
 | HTML 里写内联 `onclick=`、`style="color:..."`、`<script>` 内容、外链 `http(s)://` 资源 | 硬约束（Phase 2 安全边界与离线要求），`check_ui.py` 会拦截；内联 `style` 只允许纯 `--*` CSS 变量 |
 | `webui/config/ui.config.json` 的 `shortcuts` 默认值 | 默认不绑定任何快捷键；快捷键由用户界面在 Phase 2 配置 |
-| 现有 Tk 工具文件（`main.py`、`run.bat`、`buildgui/**`、`tests/**`、`products.json`、`tools/make_manual.py`、`tools/setup/**`、`docs/**`、`README.md`） | 旧工具保留作回退；本轮 Phase 1 不改它们 |
+| 现有后端/配置/文档文件（`buildgui/**`、`tests/**`、`products.json`、`tools/make_manual.py`、`tools/setup/**`、`docs/**`、`README.md`） | 旧 Tk 入口已移除；Web 版共用后端逻辑与产品清单，非必要不改 |
 
 ---
 
 ## 4. 改完怎么检查（开发者/老板都可以跑）
 
-在 `E:\Botyard-hand\botyard-build-gui` 根目录：
+在 `E:\Botyard-hand\X-build-tool` 根目录：
 
 ```powershell
 # 静态检查（默认检查 webui/：id 唯一 / 文案键存在 / 动作已注册 / 表格列一致 / 无内联脚本事件颜色）
@@ -205,8 +205,8 @@ webui/
 1. **只改坏了样式/文案/HTML**：
    - 用快照恢复：把 `backups\webui-<时间戳>\` 下的文件覆盖回 `webui\`（`manifest.json` 记录了每个文件 SHA256，可核对）；
    - 或用 git：`git status` 看改了什么，`git diff` 看差异，`git checkout -- <文件>` 撤销单个文件（不要用 `git reset --hard` 之外的危险清理；更推荐 `git revert` / 切回提交）。
-2. **Phase 1 整体回退**：Phase 1 全部是新增文件（`webui/**`、`tools/check_ui.py`、`tools/snapshot_ui.py`）加 `.gitignore` 追加几行；删掉这些新增文件并还原 `.gitignore` 即回到基线提交状态；旧 Tk 工具本身从未改动。
-3. **旧工具仍可直接用**：`run.bat` / `run.ps1` / `python main.py` 与旧 `BotyardBuildTool.exe` 不受影响。
+2. **Phase 1 整体回退**：Phase 1 全部是新增文件（`webui/**`、`tools/check_ui.py`、`tools/snapshot_ui.py`）加 `.gitignore` 追加几行；删掉这些新增文件并还原 `.gitignore` 即回到基线提交状态；旧 Tk 入口已移除（见下条）。
+3. **旧 Tk 入口已移除**：`run.bat` / `run.ps1` / `main.py` 已删除；Web 版从 `python web_main.py` 启动（或使用打包后的 `X-build-tool` exe）。
 
 ---
 
@@ -235,4 +235,4 @@ webui/
 
 ## 9. 一句话备忘
 
-> **改颜色去 `styles/theme.css`（改完刷新即生效），改文字去 `i18n/labels.zh-CN.json`，调布局去 `pages/*.html` 的 `[可改]` 区；别动 `[勿改]`、`vendor/` 和生成物 `js/preview-bundle.js`；看效果直接打开 `file:///E:/Botyard-hand/botyard-build-gui/webui/preview.html`，改了 JSON/配置/页面片段先运行 `python tools/build_preview_bundle.py`（或运行 `preview.bat` 自动重建）；`python tools/check_ui.py` 必须 0 错误；出问题用 `backups\` 或 git 回退。**
+> **改颜色去 `styles/theme.css`（改完刷新即生效），改文字去 `i18n/labels.zh-CN.json`，调布局去 `pages/*.html` 的 `[可改]` 区；别动 `[勿改]`、`vendor/` 和生成物 `js/preview-bundle.js`；看效果直接打开 `file:///E:/Botyard-hand/X-build-tool/webui/preview.html`，改了 JSON/配置/页面片段先运行 `python tools/build_preview_bundle.py`（或运行 `preview.bat` 自动重建）；`python tools/check_ui.py` 必须 0 错误；出问题用 `backups\` 或 git 回退。**

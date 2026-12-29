@@ -76,7 +76,7 @@ class BootstrapCliTests(WebTestCase):
         self.assertIn("palm-debug", text)
         self.assertIn("beta", text)
 
-        # --env：工具链缺失 → 1，输出对齐 main.py
+        # --env：工具链缺失 → 1，输出与旧版命令行保持一致
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = web_main.main(["--env", "--registry",

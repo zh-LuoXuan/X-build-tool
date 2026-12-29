@@ -1,9 +1,7 @@
-"""Web 入口复用的进程环境/清单探测辅助（不依赖 tkinter）。
+"""Web 入口使用的进程环境/清单探测辅助（不依赖 tkinter）。
 
-`main.py` 顶层 `import tkinter`，Web 版入口不能直接 import 它；这里把
-`main.py:44-53`（resolve_registry）、`main.py:56-109`（integrity_level/name）
-以及 `main.py:112-131`（pick_entry/find_product）等价抽出来，供 `web_main.py`
-复用。`main.py` 保持原样不动，两边行为逐字对齐。
+旧 Tk 入口已移除；这里保留 resolve_registry / integrity_level / pick_entry 等
+入口辅助，供 web_main.py（以及依赖它的 Web 会话/测试）直接复用。
 """
 from __future__ import annotations
 
@@ -89,7 +87,7 @@ def integrity_name(level: int | None) -> str:
 
 
 def pick_entry(product: Product, preset: str | None) -> Entry | None:
-    """与 main.py 相同的目标挑选：显式 preset 优先，否则 Debug / 首个。"""
+    """目标挑选：显式 preset 优先，否则 Debug / 首个。"""
     if preset:
         entry = product.entry(preset)
         if entry is None:

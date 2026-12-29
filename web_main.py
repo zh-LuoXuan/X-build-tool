@@ -1,11 +1,11 @@
-"""Botyard 构建工具 Web 版入口（不 import tkinter）。
+"""X-build-tool（HTML/Web 版）入口（不 import tkinter）。
 
 用法：
   python web_main.py                    # 启动本地 Web 服务并打开 Edge --app / 浏览器
   python web_main.py --no-open          # 只启动服务并打印带 token 的 URL
   python web_main.py --dev              # 开发模式：静态资源禁缓存 + webui/ mtime 监听
   python web_main.py --web-smoke        # 无界面冒烟（8 项检查），退出码 0/1
-  python web_main.py --env / --list     # 兼容 CLI，输出对齐 main.py
+  python web_main.py --env / --list     # 兼容 CLI，输出对齐旧版命令行
   python web_main.py --smoke -p <id> -t <preset>   # 兼容 CLI：真实跑 configure+build
 """
 from __future__ import annotations
@@ -478,7 +478,7 @@ def serve(registry_path: Path, args) -> int:
         server.start()
         session.start()
         url = server.url_with_token()
-        print(f"Botyard 构建工具 Web 服务已启动：{url}", flush=True)
+        print(f"X-build-tool Web 服务已启动：{url}", flush=True)
         if args.no_open:
             print("（--no-open：请手动复制上面的地址到浏览器打开）", flush=True)
         else:

@@ -1,4 +1,4 @@
-"""生成 Botyard 构建工具的用户手册（Markdown + Word）。
+"""生成 X-build-tool 的用户手册（Markdown + Word）。
 
 用法：
     python tools/make_manual.py
@@ -58,10 +58,10 @@ def image(name: str, caption: str) -> None:
     BLOCKS.append(("image", DOCS / name, caption))
 
 
-h(1, "Botyard 构建工具 用户手册")
-p("面向 Botyard 灵巧手固件团队的 CMake 构建 / 烧录 / 调试桌面工具。"
+h(1, "X-build-tool 用户手册")
+p("面向 Botyard 灵巧手固件团队的 CMake 构建 / 烧录 / 调试工具（HTML/Web 版）。"
   "本手册按界面页签逐个说明功能、操作步骤和注意事项，最后一节是常见问题。")
-p("适用版本：BotyardBuildTool 1.x（2026-12）；运行环境：Windows 10/11 x64。")
+p("适用版本：X-build-tool 1.0.0（2026-12）；运行环境：Windows 10/11 x64（界面在 Edge / Chrome 等浏览器中打开）。")
 
 h(2, "目录")
 numbered([
@@ -85,33 +85,44 @@ h(2, "1. 功能概览")
 p("工具围绕 team-dev-config 的约定工作：读取产品工程里的 team-dev.json / CMakePresets.json，"
   "用锁定的工具链编译，用 OpenOCD 烧录，用 VS Code 做源码级调试。主要能力：")
 table(["能力", "说明"], [
-    ["多产品", "products.json 登记产品，当前支持 core / head / finger / palm / bootloader 五个工程"],
+    ["多产品", "products.json 登记产品，当前登记 9 个工程（主控 / 手掌 / 手指 / 驱动 / 引导等，见 §9）"],
+    ["Web 界面", "本地 127.0.0.1 HTTP/SSE 服务 + 浏览器窗口；带随机 token 校验，不对外监听"],
     ["编译 / 烧录", "按 configure preset 编译；OpenOCD 烧录 ELF，支持校验、烧前全擦"],
     ["调试", "写 launch.json 里的 cortex-debug 配置并打开 VS Code，按 F5 进入源码调试"],
     ["工具链", "按 toolchain.lock.json 解析绝对路径；缺失时自动下载、校验 SHA256、解压、验证"],
-    ["VS Code 配置", "按变体设置优化等级 / LTO / printf，追加 preset、tasks、launch 配置"],
-    ["CMake 配置", "文件树 + 内嵌编辑器；GUI 选目录/宏后生成 cmake/botyard-gui.cmake；"
+    ["VS Code 配置", "按变体设置优化等级 / LTO / printf / attach，追加 preset、tasks、launch 配置"],
+    ["CMake 配置", "文件树 + 内嵌编辑器；界面上选目录/宏后生成 cmake/botyard-gui.cmake；"
                    "cmake-gui 式缓存变量表"],
     ["产物投递", "编译成功后自动把 Release 产物复制到 ..\\firmware_packet（相对工具目录）的 "
                  "S1 / S2 目录（可改路径、可关闭）"],
+    ["产物管理", "按产品树浏览/预览 bin/hex，复制/剪切/粘贴/导出/删除/重命名与系统剪贴板"],
+    ["合并烧录", "boot + app 合并与烧录（校验、dump_image 读回逐字节比对）"],
+    ["Git / 工作树", "分支切换、获取、拉取、提交、历史、工作树管理"],
+    ["关于 / 更新检查", "软件版本、版本日志、更新信息与手动/自动检查更新"],
 ])
 
 h(2, "2. 安装与首次运行")
-p("分发形态是单文件 exe，目标机不需要安装 Python。把 BotyardBuildTool.exe 与 products.json 放在"
-  "同一个可写目录即可（exe 所在目录需要能解压临时文件；%LOCALAPPDATA% 需要可写）。")
+p("发布目录 release/X-build-tool-<版本>-win-x64/ 提供三种形态：单文件可执行程序 "
+  "X-build-tool-<版本>-win-x64.exe、Windows 安装包 X-build-tool-<版本>-win-x64-Setup.exe、"
+  "免安装软件包 X-build-tool-<版本>-win-x64.zip。目标机不需要安装 Python。")
 numbered([
-    "双击 BotyardBuildTool.exe。首次运行 Windows 可能弹 SmartScreen，点「更多信息 → 仍要运行」。",
-    "启动后自动做工具链自检：缺 cmake / ninja / arm-none-eabi-gcc / openocd（以及锁表里的 host-gcc 宿主机编译器）会在后台自动下载安装，"
-    "进度显示在日志里。默认装到 %USERPROFILE%\\.botyard\\toolchains。",
+    "安装：双击安装包按向导安装（按当前用户默认装到 %LOCALAPPDATA%\\Programs\\X-build-tool，不弹 UAC，"
+    "创建开始菜单/桌面快捷方式与卸载项）；也可以直接解压 zip 运行 X-build-tool\\X-build-tool.exe，"
+    "或把单文件 exe 与 products.json 放在同一个可写目录。首次运行 Windows 可能弹 SmartScreen，点「更多信息 → 仍要运行」。",
+    "启动后工具在 127.0.0.1 随机端口启动本地 Web 服务并用 Edge/浏览器窗口打开界面；"
+    "同时自动做工具链自检：缺 cmake / ninja / arm-none-eabi-gcc / openocd（以及锁表里的 host-gcc 宿主机编译器）"
+    "会在后台自动下载安装，进度显示在日志里。默认装到 %USERPROFILE%\\.botyard\\toolchains。",
     "网络受限：提前把官方压缩包放进一个目录，设置环境变量 BOTYARD_TOOLCHAIN_ARCHIVE 指向它，"
     "即可离线安装（文件名与 SHA256 必须和锁表一致）。",
     "装好工具链后，工具会自动把 cmake / gdb / OpenOCD 路径写进各产品的 .vscode/settings.json（带备份）。",
-    "在「管理产品…」里确认五个产品路径都能解析；然后选一个产品点「编译」验证链路。",
+    "在「管理产品…」里确认 products.json 中产品路径都能解析（当前登记 9 个产品）；然后选一个产品点「编译」验证链路。",
 ])
-p("也可以直接用 Python 运行：run.bat 或 pwsh -File run.ps1（需要 Python 3.9+ 与 tkinter）。")
+p("也可以直接用 Python 源码运行：python web_main.py（需要 Python 3.9+ 标准库，不依赖 tkinter；"
+  "--dev 开发模式、--no-open 只启动服务并打印带 token 的地址）。")
 
 h(2, "3. 界面总览")
-p("窗口顶部是四个页签，底部是状态栏（提示当前操作 / 错误与警告计数）。")
+p("工具启动后在本机 127.0.0.1 随机端口提供 Web 界面，并用 Edge/浏览器窗口打开；页面顶部是四个页签，"
+  "底部是日志区与状态栏（提示当前操作 / 错误与警告计数）。仅带启动 token 的地址可访问，不对外监听。")
 table(["页签", "用途"], [
     ["构建", "选产品、选构建目标（configure preset）、编译/烧录/调试、看日志"],
     ["环境", "工具链逐项校验、安装/修复工具链"],
@@ -137,9 +148,11 @@ table(["按钮", "行为", "备注"], [
     ["停止 / 取消", "按进程树中断编译或烧录", "不结束 VS Code 调试"],
     ["测试连接", "OpenOCD init + shutdown", "判断探针是否在线"],
     ["清理构建目录", "删除该 preset 的 build 目录", "需要确认"],
+    ["合并烧录…", "boot + app 合并与烧录", "见 4.1"],
+    ["配置快捷键 / 关于", "打开快捷键设置 / 关于与更新检查", "默认不绑定快捷键"],
 ])
 p("日志区实时显示命令和输出；GCC 报错行可点击跳到 VS Code；顶部有错误/警告计数；"
-  "「复制命令」可把本次执行的命令拷到剪贴板；「复制日志」一键复制全部日志；日志按时间保存到缓存目录。")
+  "工具栏含清空、复制命令、复制日志、日志目录与自动滚动；日志按时间保存到缓存目录。")
 p("**删除变体**：VS Code 页签生成的 preset 在 CMakePresets.json 里带 "
   "`vendor.botyard.generated` 标签（团队变体没有；GUI 不展示这个标签）。构建目标表支持 "
   "Ctrl/Shift 多选；选中项全部带标签时「构建目标」面板里（「烧录/调试产物」下拉框右侧）的「删除变体」才可点（含团队变体则置灰）。"
@@ -160,20 +173,15 @@ bullets([
 image("ui-merge.png", "合并 BootLoader + App 对话框")
 
 h(3, "4.2 产物管理（bin / hex）")
-p("构建页左下「管理产物…」打开非模态窗口：按工程扫描范围（工具附近 + 浏览目录）收集 "
+p("构建页左下「管理产物…」打开产物管理模态框：可按范围与目录浏览器扫描产物，收集 "
   "`*/build/**/bin/*.bin|hex`，按产品分树，列出名称 / 大小 / 修改时间 / 变体 / 档位；"
-  "档位显示 Release / Debug / 全部，用来区分同名文件；「打开所在目录」仍跳到实际 bin 目录。"
-  "列间有竖线、隔行浅色底；只有把鼠标放到表头竖线附近（左右 8px）才出现左右箭头，拖动即可调列宽；移到表头其它位置、数据区或空白处立即恢复普通指针。")
+  "支持排序与多选（复选框 + Ctrl/Shift），「打开所在目录」跳到实际 bin 目录。")
 bullets([
-    "「查看」：hex 显示文本，bin 显示十六进制 dump（前 64 KB，超出截断）；双击用系统默认程序打开；",
-    "复制 / 剪切 / 粘贴、删除、重命名（F2）、复制路径、导出到…；粘贴冲突时问「覆盖 / 自动改名 / 取消」；",
-    "系统复制 / 系统粘贴：走 Windows 文件剪贴板（CF_HDROP），可以和资源管理器互传；",
-    "拖动：按住 Alt 拖动已选文件到资源管理器（拖出）或拖到左侧目录树（窗口内默认移动，按住 Ctrl 复制）；资源管理器拖进列表照旧；不按 Alt 的左键拖动是框选；"
-    "过滤：默认只看 .bin，顶部「类型」可切 bin / hex / 全部；默认跳过 .metadata.bin，勾「显示 metadata」「包含非 bin 目录」放宽。",
-    "选择是全局的、可跨目录：普通点击选中当前文件（其它目录已选保留）；Ctrl+左键加选/取消；Shift+左键连选；左键按住拖动框选（可从行或空白处开始，半透明浅蓝框可拖出列表/窗口边界继续框选）；空白处单击清空选择；"
-    "勾顶部「复选框」后点第一列 ☐/☑ 逐项勾选；「全选当前」「清空选择」；顶部显示已选 N 个（M 个目录）；切目录、换筛选、编译刷新后选择仍保留（不存在的自动剔除）。选中不会自动复制，要点「复制 / 剪切 / 系统复制」。",
-    "跨目录集合：在不同目录选多个产物 →「复制」→「粘贴到…」选目标目录（文件对话框里可新建文件夹）→ 一次粘贴收藏；"
-    "「导出到…」类似；剪切后粘贴是移动；复制/剪切/删除/复制路径/系统复制/拖出都作用于全局已选集合。",
+    "「查看」预览 hex/bin 内容（bin 为十六进制 dump，前 64 KB，超出截断）；双击或「打开」用系统默认程序打开；",
+    "复制 / 剪切 / 粘贴（冲突时选「覆盖 / 自动改名 / 取消」）、「粘贴到…」、「导出到…」、删除、重命名（F2）、复制路径；",
+    "剪贴板保存在服务端会话，切换页面后仍可粘贴；「系统复制 / 系统粘贴」调用 Windows 文件剪贴板（非 Windows 提示不可用）；",
+    "「添加文件…」通过文件浏览器多选把文件加入剪贴板，再粘贴到目标目录；",
+    "过滤：默认只看 .bin；顶部「类型」可切 bin / hex / 全部；可勾选显示 metadata、包含非 bin 目录。",
 ])
 image("ui-artifacts.png", "产物管理窗口")
 
@@ -227,7 +235,7 @@ h(2, "6. VS Code 页签：生成档位与优化等级配置")
 p("这个页签解决「想用不同档位/优化等级调试」的问题。表格每个变体一行，可设置档位（Debug / Release，"
   "也可手输自定义档位）和优化等级（-O0/-O1/-O2/-O3/-Og/-Os/-Ofast，也可手输）、LTO、printf 浮点、"
   "是否额外生成 attach 配置。所有工程恒定带 -g3，任何优化等级都有调试符号。")
-p("点「生成到工程」后：")
+p("点「预览」查看将要写入的三个文件，点「生成到工程」后：")
 bullets([
     "在 CMakePresets.json 追加 <variant>-<档位>-<tag> 预设（Debug 档即 <variant>-debug-<tag>，"
     "继承 base、独立构建目录），并追加 buildPreset；",
@@ -236,7 +244,8 @@ bullets([
     "写前把原文件备份到 %LOCALAPPDATA%\\botyard-build-gui\\backups\\<产品>\\，生成记录记在 .gui-state.json。",
 ])
 p("注意：这三个文件由 team-dev-config 生成，重跑 sync-project.py 会覆盖本次修改；重复生成是幂等的，"
-  "只替换本工具生成过的条目。「恢复备份」回到第一次生成之前的状态；「清理本工具生成项」只删除本工具加进去的条目。")
+  "只替换本工具生成过的条目。「恢复备份」回到第一次生成之前的状态；「清理本工具生成项」只删除本工具加进去的条目；"
+  "「复制 launch.json」把当前预览内容复制到剪贴板。")
 p("如果 VS Code 打开的是整个仓库（例如 Botyard-hand4，而产品只是它的子目录），VS Code 只读外层工作区的 .vscode。"
   "工具在生成时还会把任务 / 调试配置镜像到外层工作区：名字加「<产品id> · 」前缀、${workspaceFolder} 改写成 "
   "${workspaceFolder}/<产品目录>、任务的 cwd 指向产品目录、外层 settings.json 补齐 cmake / 工具链 / cortex-debug 路径；"
@@ -297,7 +306,8 @@ numbered([
 p("如果 3333 端口被残留的 OpenOCD 占用，日志会警告，先关掉它再按 F5。")
 
 h(2, "9. 产品管理（products.json）")
-p("products.json 是产品清单，位于工具目录，和 exe 同级。构建页左下「管理产品…」可以图形化编辑：")
+p("products.json 是产品清单，位于工具目录，和 exe 同级（当前登记 9 个产品：主控 / 手掌 / 手指 / 驱动 / 引导等）。"
+  "构建页左下「管理产品…」可以图形化编辑：")
 bullets([
     "「添加未登记工程…」列出扫描到的 CMake 工程（工具附近递归 4 层），可多选添加；"
     "kind 自动推断，id 冲突自动加后缀。",
@@ -330,31 +340,40 @@ image("ui-add-projects.png", "多选添加工程目录")
 
 h(2, "10. 命令行用法")
 code("""
-python main.py                 # 打开 GUI
-python main.py --list          # 列出产品和构建目标
-python main.py --env           # 工具链解析结果 + 进程完整性 + 锁表路径
-python main.py --env -p botyard-hand4-core
-python main.py --smoke -p botyard-hand4-core -t ctrl-s2-core_h7-debug
-python main.py --ui-selftest   # 只创建界面然后退出
-python main.py --tab cmake     # 启动时显示指定页签（build/env/vscode/cmake）
+python web_main.py                # 启动本地 Web 服务并打开界面
+python web_main.py --no-open      # 只启动服务并打印带 token 的地址
+python web_main.py --dev          # 开发模式：静态资源禁缓存 + 监听 webui/ 变更
+python web_main.py --list         # 列出产品和构建目标
+python web_main.py --env          # 工具链解析结果 + 进程完整性 + 锁表路径
+python web_main.py --env -p botyard-hand-ctrl-core
+python web_main.py --smoke -p botyard-hand-ctrl-core -t ctrl-s2-core_h7-debug
+python web_main.py --web-smoke    # 无界面冒烟：8 项检查（不写真实状态与 products.json）
 """)
-p("--smoke 不烧录、不动探针，只跑一次 configure + build，适合确认编译链路。exe 是窗口程序，"
-  "命令行模式建议用 Python 版；装好的 exe 从终端运行也能看到输出。")
+p("--smoke 不烧录、不动探针，只跑一次 configure + build，适合确认编译链路；--web-smoke 只验证本地 Web 服务"
+  "（启动/静态页/token/SSE/heartbeat/shutdown 等）。打包后的 exe 是窗口程序，命令行模式建议用 Python 版；"
+  "装好的 exe 从终端运行也能看到输出。")
 
 h(2, "11. 打包 exe 与分发")
-p("打包命令：pwsh -File .\\build_exe.ps1 -Shortcut。脚本会创建/复用打包 venv、安装 PyInstaller、"
-  "把工具链锁表一起打进 exe，并把产物放到工具目录。")
-p("因为工作区目录带 Low 完整性标签，流程特意做成三步：在工作区打包 → 复制到工程外的目录换成 Medium 标签 → "
-  "用 Move 移回工具目录（同卷 Move 会保留文件标签）。所以：")
+p("打包命令：pwsh -File .\\build_exe_web.ps1（默认读取 buildgui/__init__.py 的 __version__，可用 --version 指定版本）。"
+  "脚本会先跑 tools/check_ui.py 与预览数据包同步检查，再用 PyInstaller 把 web_main.py + webui/ + "
+  "tools/setup/toolchain.lock.json 打成单文件 exe，并生成 Inno Setup 安装包和 zip 软件包，统一输出到 "
+  "release/X-build-tool-<版本>-win-x64/。")
+p("因为工作区目录带 Low 完整性标签，脚本会先把产物复制到上级 Medium 中转目录换标签，再同卷 Move 到 release/"
+  "（保留 Medium 标签），并检查最终产物不得带 Low 标签。首次打包若机器上没有 Inno Setup，会自动下载官方 6.7.3 "
+  "按当前用户装到 %LOCALAPPDATA%\\botyard-build-tools\\innosetup-6.7.3。")
 bullets([
-    "exe 只认 build_exe.ps1 生成的那一份，不要手工复制覆盖（会变回 Low，导致启动失败或编译 Permission denied）。",
-    "目标机分发：BOTyardBuildTool.exe + products.json（锁表已内置）；目标机没有这个 Low 标签问题。",
-    "排查命令：BotyardBuildTool.exe --env 会打印「进程完整性」，Low 说明 exe 放错了或被复制覆盖。",
+    "发布产物：X-build-tool-<版本>-win-x64.exe（单文件 exe，与 products.json 同目录直接运行）、"
+    "X-build-tool-<版本>-win-x64-Setup.exe（安装包）、X-build-tool-<版本>-win-x64.zip（免安装软件包）；"
+    "同目录附带 products.json、README.md、release-notes.md、SHA256SUMS、manifest.json。",
+    "安装包默认按当前用户安装到 %LOCALAPPDATA%\\Programs\\X-build-tool，不弹 UAC；覆盖安装保留已有 products.json。",
+    "不要手工复制覆盖 release 里的 exe（会被降权成 Low）；改代码后重新运行 build_exe_web.ps1。",
+    "排查命令：X-build-tool.exe --env（或 python web_main.py --env）会打印「进程完整性」，Medium 正常。",
 ])
 
 h(2, "12. 文件与数据位置")
 table(["位置", "内容"], [
-    ["<工具目录>\\.gui-state.json", "上次选择、探针设置、注入配置、生成记录、产物投递开关与路径"],
+    ["<工具目录>\\.gui-state.json", "上次选择、探针设置、注入配置、生成记录、产物投递开关与路径、最后页签等"],
+    ["%LOCALAPPDATA%\\Programs\\X-build-tool\\", "安装包默认安装目录（不含 product 数据时也放 products.json）"],
     ["%LOCALAPPDATA%\\botyard-build-gui\\backups\\", "文件备份（生成的配置、settings、CMakeLists 等）"],
     ["%LOCALAPPDATA%\\botyard-build-gui\\logs\\", "运行日志"],
     ["%LOCALAPPDATA%\\botyard-build-gui\\openocd\\", "临时 OpenOCD 配置（工程没有自带 cfg 时）"],
@@ -366,7 +385,8 @@ p("产品工程默认只读；只有三类操作会写入，且都会先备份�
 h(2, "13. 常见问题（FAQ）")
 table(["现象", "原因与处理"], [
     ["首次运行报「已保护你的电脑」", "exe 未签名，点「更多信息 → 仍要运行」；杀软误报可加排除目录"],
-    ["启动报 Could not create temporary directory", "exe 被放在带 Low 标签的工程目录里；用 build_exe.ps1 重新生成，或从 zip 解压到普通目录"],
+    ["浏览器提示缺少访问令牌 / 未连接后端", "请从 X-build-tool.exe 或 python web_main.py 启动，并打开其打印的带 token 地址；不要直接打开 index.html"],
+    ["启动报 Could not create temporary directory", "exe 被放在带 Low 标签的工程目录里；用 build_exe_web.ps1 重新生成，或从 zip 解压到普通目录"],
     ["编译报 Permission denied", "同上，exe 被降权；用 --env 确认进程完整性应为 Medium"],
     ["找不到 cmake / 编译失败", "环境页看工具链；缺失会自动安装，也可点「安装/修复工具链」或设 BOTYARD_TOOLCHAIN_ARCHIVE 离线安装"],
     ["VS Code 里 F5 报找不到 OpenOCD/GDB", "检查 .vscode/settings.json 的 cortex-debug 路径；重跑「安装/修复工具链」会自动补写"],
@@ -382,7 +402,7 @@ h(2, "14. 已知限制")
 bullets([
     "不内嵌调试器：调试依赖 VS Code 的 cortex-debug。",
     "不覆盖 Keil 工程（bdc / bldc / hand4-bootloader / d22 旧 Keil 工程不在范围内）。",
-    "不做便携包：工具本身单文件，但工具链约 1.5 GB，需要联网或离线归档。",
+    "单文件 exe / 免安装 zip / 安装包均已提供；工具链约 1.5 GB，首次使用仍需联网或离线归档；安装包仅支持 Windows x64。",
     "CMake 缓存表只做变量读写与重新配置，不解析 CMake 语法、不做补全。",
     "CMakePresets.json 的修改会被 sync-project.py 覆盖，这是 team-dev 的设计约束。",
 ])
@@ -412,13 +432,14 @@ tools/debug/*.cfg
 
 h(2, "附录 C：目录结构")
 code("""
-botyard-build-gui/
-├─ main.py               入口（GUI / 命令行）
+X-build-tool/
+├─ web_main.py           入口（本地 Web 服务 / --list / --env / --smoke / --web-smoke）
+├─ build_exe_web.ps1     打包：单文件 exe + 安装包 + 免安装软件包
 ├─ products.json         产品清单
-├─ run.bat / run.ps1     Python 版启动
-├─ build_exe.ps1         打包 + 换标签 + 放进工具目录
-├─ BotyardBuildTool.exe  打包产物（本地生成）
-├─ tools/setup/          工具链锁表
+├─ README.md
+├─ tools/
+│  ├─ setup/             工具链锁表
+│  └─ installer/         Inno Setup 安装包脚本与中文语言文件
 ├─ buildgui/
 │  ├─ model.py           产品 / 预设 / 产物
 │  ├─ toolchain.py       锁表解析与版本校验
@@ -431,10 +452,13 @@ botyard-build-gui/
 │  ├─ vscode_settings.py VS Code 工具路径同步
 │  ├─ cmake_config.py    注入配置生成与 hook
 │  ├─ cmake_cache.py     CMakeCache 解析
-│  ├─ editor.py          内嵌编辑器
-│  ├─ cmake_ui.py        CMake 页签
-│  └─ ui.py              主界面
-└─ tests/                unittest
+│  ├─ web_server.py      本地 HTTP/SSE 服务与安全层
+│  ├─ web_session.py     Web 会话、状态与业务端点
+│  └─ controller.py      Web 控制层（不 import tkinter）
+├─ webui/                HTML/Web 前端（页面、样式、JS、文案、配置、预览）
+├─ docs/                 用户手册与截图
+├─ tests/                unittest
+└─ release/              打包产物（本地生成，不入库）
 """)
 
 # ------------------------------------------------------------------ Markdown
@@ -593,7 +617,7 @@ def render_docx() -> None:
 
     footer = doc.sections[0].footer.paragraphs[0]
     footer.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    run = footer.add_run("Botyard 构建工具 用户手册")
+    run = footer.add_run("X-build-tool 用户手册")
     run.font.size = Pt(8)
     run.font.color.rgb = RGBColor(0x88, 0x88, 0x88)
     set_east_asia(run)
