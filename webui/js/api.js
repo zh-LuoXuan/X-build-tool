@@ -366,7 +366,34 @@
       headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(body === undefined || body === null ? {} : body);
     }
-    return global.fetch(url, options).then(function (response) {
+    var retried = false;
+
+    /* 网络层错误（浏览器 TypeError: Failed to fetch）统一标记 code=network_error，
+       message 留空由 app.js 按 labels 的 error.network 展示中文提示；原始异常文本放在
+       details.cause 便于排查，不再直接把英文 Failed to fetch 弹给用户。 */
+    function toNetworkError(networkErr) {
+      var cause = networkErr && networkErr.message ? String(networkErr.message) : '';
+      return makeApiError(0, 'network_error', '', { cause: cause });
+    }
+
+    function fetchOnce() {
+      return global.fetch(url, options).catch(function (networkErr) {
+        /* 只读 GET 遇到瞬时网络抖动自动重试一次（POST 可能有副作用，不自动重放） */
+        if (method === 'GET' && !retried) {
+          retried = true;
+          return new Promise(function (resolve) {
+            global.setTimeout(resolve, 200);
+          }).then(function () {
+            return global.fetch(url, options);
+          }).catch(function (retryErr) {
+            throw toNetworkError(retryErr);
+          });
+        }
+        throw toNetworkError(networkErr);
+      });
+    }
+
+    return fetchOnce().then(function (response) {
       return response.text().then(function (text) {
         var data = null;
         if (text) {
@@ -392,8 +419,13 @@
         }
         return data && typeof data === 'object' ? data : { ok: true };
       });
-    }, function (networkErr) {
-      throw makeApiError(0, 'network_error', networkErr && networkErr.message ? networkErr.message : '', null);
+    }).catch(function (err) {
+      /* response.text() 读取阶段也可能抛 TypeError（连接被重置等），
+         与 fetch 阶段一样归为 network_error；已带业务 code 的错误原样抛出。 */
+      if (err && err.code) {
+        throw err;
+      }
+      throw toNetworkError(err);
     });
   }
 

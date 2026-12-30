@@ -295,6 +295,34 @@ class ConfigTests(unittest.TestCase):
             (self.temp / "firmware_packet" / "S2" / "app-ctrl-s2-core_h7-v2.0.2.bin").read_bytes(),
             b"x")
 
+    def test_frozen_release_dir_resolves_against_repo_root(self) -> None:
+        # 打包后的 exe 在 <仓库>/release/<product>-<version>-win-x64/：
+        # 向上识别仓库根，默认 ..\firmware_packet 应指到仓库上一级，而不是 release/ 下。
+        from unittest import mock
+        repo = self.temp / "X-build-tool"
+        exe_dir = repo / "release" / "X-build-tool-1.0.0-win-x64"
+        exe_dir.mkdir(parents=True)
+        (repo / "build_exe_web.ps1").write_text("", encoding="utf-8")
+        (repo / "web_main.py").write_text("", encoding="utf-8")
+        expected = (self.temp / "firmware_packet").resolve()
+        with mock.patch("buildgui.firmware_packet.app_dir", return_value=exe_dir), \
+             mock.patch("buildgui.firmware_packet.frozen", return_value=True):
+            self.assertEqual(firmware_packet.resolve_root(None), expected)
+            enabled, root = firmware_packet.config_from_state({})
+        self.assertTrue(enabled)
+        self.assertEqual(root, expected)
+        self.assertNotEqual(root, (repo / "release" / "firmware_packet").resolve())
+
+    def test_frozen_install_dir_falls_back_to_exe_dir(self) -> None:
+        # 安装版没有仓库标记文件：相对路径仍相对 exe 所在目录（可被 UI 里的绝对路径覆盖）。
+        from unittest import mock
+        exe_dir = self.temp / "Programs" / "X-build-tool"
+        exe_dir.mkdir(parents=True)
+        expected = (self.temp / "Programs" / "firmware_packet").resolve()
+        with mock.patch("buildgui.firmware_packet.app_dir", return_value=exe_dir), \
+             mock.patch("buildgui.firmware_packet.frozen", return_value=True):
+            self.assertEqual(firmware_packet.resolve_root(None), expected)
+
 
 if __name__ == "__main__":
     unittest.main()

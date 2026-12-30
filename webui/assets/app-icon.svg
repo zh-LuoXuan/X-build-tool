@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- X-build-tool 品牌图标（由 tools/make_icon.py 生成，改设计请改脚本后重新生成） -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="xbt-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#xbt-bg)"/>
+  <path d="M18 18 L46 46" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+  <path d="M46 18 L18 46" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="49.5" cy="13.5" r="4.2" fill="#fbbf24"/>
+</svg>

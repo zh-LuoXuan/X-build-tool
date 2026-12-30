@@ -42,7 +42,17 @@ pwsh -File .\build_exe_web.ps1
 ### 同步 botyard-skills（自动）
 
 - **自动**：启动时后台扫描含 `skills/active/keil-to-cmake/scripts/sync-project.py` 的 `botyard-skills` 仓库（旧名 `team-dev-config` 不自动使用，只提示）；`git fetch` 发现落后提交或锁表有变化就自动同步。**手动**：环境页「同步 botyard-skills」按钮；找不到仓库时会弹目录选择并记住。
-- 动作依次是：`git pull --ff-only`（仓库脏或拉取失败就跳过 pull，用本地内容继续）→ 锁表复制到工具目录 `tools/setup/toolchain.lock.json`（不同才写，旧锁备份到 `%LOCALAPPDATA%\botyard-build-gui\backups\skills`）→ 对每个有 `team-dev.json` 的产品跑 `sync-project.py` 和 `sync-agent-rules.py`（不加 `--adopt`，冲突输出写日志）→ 跑 `scripts/install-skills.py install` 更新用户 agent 目录里的 skills 链接 → 刷新环境页并按新锁表补装缺失组件（如 host-gcc）。
+- 动作依次是：`git pull --ff-only`（仓库脏或拉取失败就跳过 pull，用本地内容继续）→ 锁表复制到工具目录 `tools/setup/toolchain.lock.json`（不同才写，旧锁备份到 `%LOCALAPPDATA%\botyard-build-gui\backups\skills`）→ 对每个有 `team-dev.json` 的产品跑 `sync-project.py` 和 `sync-agent-rules.py` → 跑 `scripts/install-skills.py install` 更新用户 agent 目录里的 skills 链接 → 刷新环境页并按新锁表补装缺失组件（如 host-gcc）。
+- **本地修改冲突（自动解决，不跳过、不丢本地定制）**：`sync-project.py` 默认不加 `--adopt`，发现产品里的 `.vscode/tasks.json`、`.vscode/launch.json`、`CMakePresets.json`、调试 cfg、安装脚本等托管文件被本地改过/未托管时会拒绝覆盖。工具会正面解决：
+  1. 先把被本地改过的托管文件（按同步前 `.team-dev-version.json` 摘要与当前内容比对判定，单纯过期的模板文件不算）原样备份到 `%LOCALAPPDATA%\botyard-build-gui\backups\skills\<产品>-<时间戳>\`；
+  2. 运行 `sync-project.py --adopt`，让所有托管文件采用 botyard-skills 新模板；
+  3. 把本地定制合并回新模板：
+     - `.vscode/tasks.json`：按 `label` 合并，本地额外任务与 `group` 等定制字段保留，新模板字段/任务补齐；
+     - `.vscode/launch.json`：按 `request + executable` 匹配，本地名称/`liveWatch`/`postLaunchCommands`/ST-Link 等配置保留，本地额外配置全部保留，新模板新增配置（如 attach）追加；
+     - `CMakePresets.json`：模板管理的 preset 用新版，本地额外 preset（如 `-Og` 变体）保留；
+     - 其它非 JSON 文件（调试 cfg、安装脚本等）：本地版本原样保留；未被本地修改的过期文件才采用新模板；
+  4. 日志写明检测到的本地修改文件、备份目录、合并保留的文件；汇总显示「产品 ok/total；合并保留本地修改 N 个（已备份）」。备份/合并失败时按失败记录，不会静默丢弃本地修改。
+  - 说明：手工改过的 JSONC（带 `//` 注释）合并后会规范化为标准 JSON，原始文件完整保存在上述备份目录。
 - 需要系统 PATH 里有 Python 3 才能跑这些脚本；没有 Python 时锁表仍会更新，但产品同步、AGENTS 和 skills 安装会报错跳过。
 
 ### 工程更新后自动同步
@@ -80,18 +90,19 @@ pwsh -File .\build_exe_web.ps1
 ```powershell
 # 默认产品名 X-build-tool，版本读取 buildgui/__init__.py 的 __version__，输出到 release/X-build-tool-<版本>-win-x64/
 pwsh -File .\build_exe_web.ps1
-# 指定版本（例如 1.0.0）
-pwsh -File .\build_exe_web.ps1 --version 1.0.0
+# 指定版本（例如 1.0.1）
+pwsh -File .\build_exe_web.ps1 --version 1.0.1
 # 只打包不做最后的安装/解压自检
 pwsh -File .\build_exe_web.ps1 -SkipVerify
 ```
 
-- `release/<product>-<version>-win-x64/<product>-<version>-win-x64.exe`：单文件免安装可执行程序（默认 `X-build-tool-1.0.0-win-x64.exe`）；与同目录的 `products.json` 一起直接运行即可，无需安装。发布目录也会附带 `products.json` 与 `README.md`。
+- `release/<product>-<version>-win-x64/<product>-<version>-win-x64.exe`：单文件免安装可执行程序（当前默认 `X-build-tool-1.0.1-win-x64.exe`）；与同目录的 `products.json` 一起直接运行即可，无需安装。发布目录也会附带 `products.json` 与 `README.md`。
 - `release/<product>-<version>-win-x64/<product>-<version>-win-x64-Setup.exe`：Inno Setup 安装包（默认 product 为 `X-build-tool`）。按当前用户安装到 `%LOCALAPPDATA%\Programs\X-build-tool`（不弹 UAC；默认不装到 Program Files，因为工具运行时要写 exe 同级的 `.gui-state.json` 和 `tools/setup`），创建开始菜单/桌面快捷方式与卸载项；覆盖安装保留已有 `products.json`。
 - `release/<product>-<version>-win-x64/<product>-<version>-win-x64.zip`：免安装软件包。解压后运行 `X-build-tool\X-build-tool.exe`，`products.json` 与 exe 同级；`webui/` 与 `tools/setup/toolchain.lock.json` 已内嵌进单文件 exe。
 - 发布目录同时生成 `release-notes.md`、`SHA256SUMS`、`manifest.json`；同版本重打会先把旧目录归档到 `release/archive/` 再做回退检查。首次打包时如果机器上没有 Inno Setup，脚本会自动下载官方 6.7.3 并按当前用户装到 `%LOCALAPPDATA%\botyard-build-tools\innosetup-6.7.3`（也可用 `BOTYARD_INNO_ISCC` 指向已有的 `ISCC.exe`）。
 - 本机工具目录带 Low 完整性标签：脚本使用上级 Medium 中转目录换标签（仓库内 PyInstaller 打包 → 复制到上级 Medium 中转目录 → 同卷 Move 到 `release/`），并对最终产物检查不得带 Low 标签。
 - 打包前自动运行 `python tools/check_ui.py` 与 `python tools/build_preview_bundle.py --check`；打包后默认解压 zip 并静默安装/卸载安装包，各跑一次 `--web-smoke` 验证（`-SkipVerify` 可跳过）。
+- 品牌图标：`webui/assets/app-icon.svg` / `.png` / `.ico` 由 `python tools/make_icon.py` 生成，页面 `index.html` / `preview.html` 用作 favicon（错误风格页面/应用窗口图标），打包时同时作为 exe 图标（PyInstaller `--icon`）与安装包图标（Inno `SetupIconFile`）。
 
 ## 操作矩阵
 
@@ -120,6 +131,8 @@ pwsh -File .\build_exe_web.ps1 -SkipVerify
 ### 编译后自动投递 Release 产物（firmware_packet）
 
 构建页「构建目标」下方「产物投递」小框默认勾选「编译后自动投递 Release」：本工具发起的编译成功（返回码 0）后，把 Release 档产物自动复制到 `..\firmware_packet`（相对工具目录，即 `E:\Botyard-hand\firmware_packet`）的 `S1` / `S2` 目录。同一处显示当前根目录，可直接输入相对工具目录的路径或绝对路径（回车/失焦生效），`更改…` 选文件夹后同盘会自动存成相对路径，`默认` 恢复 `..\firmware_packet`；开关与路径记在 `.gui-state.json` 的 `firmware_packet` 项（`root` 为空表示默认路径）。命令行的 `--smoke` 也遵循同一设置。
+
+> 打包后的 exe 位于仓库 `release/<product>-<version>-win-x64/` 时，默认投递根目录会自动按仓库根解析（仍指向仓库上一级的 `firmware_packet`，不会落到 `release/firmware_packet`）；安装版（如 `%LOCALAPPDATA%\Programs\X-build-tool`）默认相对 exe 所在目录，可在界面改成绝对路径。
 
 - **哪些编译投**：team-dev 的 Release 档、`all`（全部变体 Release）、boot 的单档、VS Code 页生成的 `<variant>-release-<O>`；不投 `-debug` / `<variant>-debug-<O>` / `host-tests`。
 - **投哪些文件**：只收该 preset 构建目录 `bin/` 下的 `app-*.bin` 和 `boot-*.bin`，跳过 `.metadata.bin`、`.hex`、`.elf`、`.map`、`merged-*.bin`；每个产物家族（去掉末尾 `-v<版本>`）只取 `bin/` 里最新的一份，历史版本不带过去。

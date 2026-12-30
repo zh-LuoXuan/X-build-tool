@@ -20,11 +20,15 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .env_probe import frozen
 from .state import app_dir
 
 # 默认目标目录相对工具目录（botyard-build-gui 的上一层），整个工程树搬盘也能用
 DEFAULT_RELATIVE = Path("..") / "firmware_packet"
 SECTIONS = ("S1", "S2")
+# 打包后的 exe 若位于源码仓库 release/ 子目录，向上找到含这两个文件的目录即仓库根；
+# 默认相对路径仍以仓库根为“工具目录”，避免默认根目录落到 release/firmware_packet。
+REPO_ROOT_MARKERS = ("build_exe_web.ps1", "web_main.py")
 
 # 唯一一类构建产物名与投放区规范名不一致的情况（版本段原样保留）
 ALIASES: tuple[tuple[str, str], ...] = (
@@ -60,6 +64,28 @@ def root_text_from_state(state: dict | None) -> str:
     return text or str(DEFAULT_RELATIVE)
 
 
+def _default_anchor(start: Path, is_frozen: bool) -> Path:
+    """默认相对根目录的锚点（“工具目录”）。
+
+    源码运行：app_dir() 就是仓库根，直接用。
+    打包后的 exe 可能在：
+      - 仓库内发布目录 <仓库>/release/<product>-<version>-win-x64/（build_exe_web.ps1
+        的固定布局）：exe 所在目录的上一级是 release，再上一级若同时含
+        build_exe_web.ps1 与 web_main.py 即仓库根，使默认 ..\\firmware_packet 仍指向
+        仓库上一级的 firmware_packet（与源码运行一致）；
+      - 用户安装目录/单独解压目录：不满足上述布局时退回 exe 所在目录（与旧版行为一致），
+        用户可在界面把投递根目录改成绝对路径覆盖默认值。
+    """
+    if not is_frozen:
+        return start
+    parent = start.parent
+    if parent.name.lower() == "release":
+        candidate = parent.parent
+        if all((candidate / marker).is_file() for marker in REPO_ROOT_MARKERS):
+            return candidate
+    return start
+
+
 def resolve_root(text: str | Path | None = None,
                  base: Path | str | None = None) -> Path:
     """把配置的根目录解析成绝对路径：绝对路径原样用，相对路径相对工具目录。"""
@@ -67,7 +93,10 @@ def resolve_root(text: str | Path | None = None,
     raw = Path(raw_text).expanduser() if raw_text else DEFAULT_RELATIVE
     if raw.is_absolute():
         return raw.resolve()
-    anchor = Path(base) if base is not None else app_dir()
+    if base is not None:
+        anchor = Path(base)
+    else:
+        anchor = _default_anchor(app_dir(), frozen())
     return (anchor / raw).resolve()
 
 

@@ -33,8 +33,8 @@ from . import (artifacts, cmake_cache, cmake_config, cmake_file, commands,
 from .controller import WebError
 from .env_probe import frozen, integrity_level, integrity_name
 
-# V1.0.0：Web 服务版本随发布版本同步；/api/bootstrap 的 ui.version 形如 web-1.0.0
-WEB_VERSION = "web-1.0.0"
+# Web 服务版本随发布版本同步（V1.0.1）；/api/bootstrap 的 ui.version 形如 web-1.0.1
+WEB_VERSION = "web-1.0.1"
 # POST /api/jobs 只接受这 8 种 kind（冻结决定 #1：merge_flash 不在这里，
 # cmake_cache_apply 只由 /api/cmake/cache/apply 内部创建）。
 JOB_KINDS = ("configure", "compile", "clean", "flash", "debug",
@@ -1760,9 +1760,12 @@ class WebSession:
                 items = summary.get("products") or []
                 total = len(items)
                 ok = sum(1 for item in items if item and item[1])
+                resolved_n = len(summary.get("resolved_products") or [])
+                resolve_note = (f"；合并保留本地修改 {resolved_n} 个（已备份）"
+                                if resolved_n else "")
                 tag = "ok" if not summary.get("errors") else "warn"
                 emit(
-                    f"botyard-skills 同步完成：产品 {ok}/{total}；"
+                    f"botyard-skills 同步完成：产品 {ok}/{total}{resolve_note}；"
                     f"锁表{'已更新' if summary.get('lock_changed') else '未变'}；"
                     f"skills 安装{'完成' if summary.get('installed') else '未完成'}", tag)
                 with self.state_lock:
@@ -4642,19 +4645,28 @@ class WebSession:
 
     def _idle_loop(self) -> None:
         interval = min(1.0, max(0.02, self.idle_seconds / 5.0))
+        # 记录 SSE 从有到无的时间：休眠唤醒/网络抖动后浏览器需要一点时间才能重新连上
+        # SSE 或补心跳；只在“无 SSE 且无心跳都超过空闲阈值”时才退出，避免刚唤醒就
+        # 误判无人使用而关闭服务（随后页面操作就会报 Failed to fetch）。
+        sse_absent_since: float | None = None
         while not self._idle_stop.wait(interval):
             if self.closing:
                 break
             if not self.idle_exit_allowed:
                 continue
+            now = time.monotonic()
+            if self.bus.subscriber_count > 0:
+                sse_absent_since = None
+                continue
+            if sse_absent_since is None:
+                sse_absent_since = now
             with self._guard:
                 seen = self.heartbeat_seen
                 last = self.last_heartbeat
             if not seen or last is None:
                 continue
-            if self.bus.subscriber_count > 0:
-                continue
-            if time.monotonic() - last > self.idle_seconds:
+            if (now - last > self.idle_seconds
+                    and now - sse_absent_since > self.idle_seconds):
                 self.shutdown_reason = "idle"
                 self.emit_log(
                     f"超过 {self.idle_seconds:g}s 没有心跳且无活跃事件连接，自动退出",

@@ -472,6 +472,7 @@ window.__PREVIEW_BUNDLE__ = {
     "log.selectedElf": "选中产物 {path}",
     "log.skillsSkipped": "botyard-skills 同步：没有执行",
     "log.skillsDone": "botyard-skills 同步完成：产品 {ok}/{total}；锁表{lock}；skills 安装{installed}",
+    "log.skillsResolvedProducts": "；合并保留本地修改 {count} 个（已备份）",
     "log.skillsLockChanged": "已更新",
     "log.skillsLockSame": "未变",
     "log.skillsInstalledYes": "完成",
@@ -831,6 +832,10 @@ window.__PREVIEW_BUNDLE__ = {
     "about.update.later": "稍后",
     "about.update.versionUnknown": "未知",
     "about.update.channelUnknown": "stable",
+    "about.changelog.1_0_1.1": "修复发布版 exe 默认固件产物投递目录误落到 release\\firmware_packet 的问题，现正确投递到仓库上一级 firmware_packet",
+    "about.changelog.1_0_1.2": "botyard-skills 同步遇到本地修改冲突时自动备份并合并保留本地定制（VS Code 任务 / 调试配置、CMakePresets、调试 cfg 等），不再跳过或丢失",
+    "about.changelog.1_0_1.3": "新增 X-build-tool 品牌图标（页面 favicon、exe 图标与安装包图标），修复应用窗口图标全黑",
+    "about.changelog.1_0_1.4": "优化网络异常提示（不再弹出英文 Failed to fetch），本地服务空闲退出增加 SSE 断线宽限，修复休眠唤醒后操作失败",
     "about.changelog.1_0_0.1": "V1.0.0 正式发布：构建 / 环境 / VS Code / CMake 页接入本地 Web 后端，功能与旧 Tk 工具对齐",
     "about.changelog.1_0_0.2": "完善产物管理、合并烧录、Git 对话框、产品管理、快捷键与关于 / 更新检查",
     "about.changelog.0_2_0.1": "新增「关于」页面：软件版本、版本日志与更新信息，并支持手动检查更新",
@@ -1259,7 +1264,7 @@ window.__PREVIEW_BUNDLE__ = {
     },
     "shortcuts": {},
     "updates": {
-      "currentVersion": "1.0.0",
+      "currentVersion": "1.0.1",
       "channel": "stable",
       "checkOnStart": true,
       "source": {
@@ -1269,15 +1274,27 @@ window.__PREVIEW_BUNDLE__ = {
         "note": "无真实远程更新源时：preview 由 mock.js 场景驱动（默认有新版本 / 空数据已是最新 / 错误场景检查失败）；正式模式在本配置读取版本与日志，manifestUrl 非空时（仅 http/https）会尝试 GET 该 JSON 清单并在失败时优雅降级为检查失败态；后续接入真实升级服务可在后端实现 /api/update/check|apply 并在 api.js 注册动作，再替换 views/about.js 的 resolveCheck()/updateNow()。"
       },
       "latest": {
-        "version": "1.0.0",
-        "releasedAt": "2026-12-29",
+        "version": "1.0.1",
+        "releasedAt": "2026-12-30",
         "notes": [
-          "about.changelog.1_0_0.1",
-          "about.changelog.1_0_0.2"
+          "about.changelog.1_0_1.1",
+          "about.changelog.1_0_1.2",
+          "about.changelog.1_0_1.3",
+          "about.changelog.1_0_1.4"
         ],
         "downloadUrl": ""
       },
       "changelog": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-30",
+          "items": [
+            "about.changelog.1_0_1.1",
+            "about.changelog.1_0_1.2",
+            "about.changelog.1_0_1.3",
+            "about.changelog.1_0_1.4"
+          ]
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-29",

@@ -964,14 +964,19 @@
       return;
     }
     var code = err.code || '';
-    var message = err.message || (fallbackKey ? t(fallbackKey) : '');
-    if (!message) {
-      if (code === 'network_error') {
-        message = t('error.network');
-      } else if (err.status) {
-        message = tf('error.http', { status: err.status });
-      } else {
-        message = t('error.unknown');
+    var message = '';
+    if (code === 'network_error') {
+      /* 网络层异常（含浏览器原文 Failed to fetch）统一显示本地服务连接提示，
+         不把英文异常直接弹给用户；原始 cause 在 err.details 里。 */
+      message = t('error.network');
+    } else {
+      message = err.message || (fallbackKey ? t(fallbackKey) : '');
+      if (!message) {
+        if (err.status) {
+          message = tf('error.http', { status: err.status });
+        } else {
+          message = t('error.unknown');
+        }
       }
     }
     var warn = code === 'busy' || code === 'install_busy' || code === 'skills_busy' ||
@@ -1743,12 +1748,16 @@
       }).length;
       var lockText = summary.lock_changed ? t('log.skillsLockChanged') : t('log.skillsLockSame');
       var installedText = summary.installed ? t('log.skillsInstalledYes') : t('log.skillsInstalledNo');
+      var resolvedProducts = Array.isArray(summary.resolved_products) ? summary.resolved_products : [];
       var text = tf('log.skillsDone', {
         ok: ok,
         total: total,
         lock: lockText,
         installed: installedText
       });
+      if (resolvedProducts.length) {
+        text += tf('log.skillsResolvedProducts', { count: resolvedProducts.length });
+      }
       var errors = Array.isArray(summary.errors) ? summary.errors : [];
       logApi().ensureLine(text, errors.length ? 'warn' : 'ok');
     }

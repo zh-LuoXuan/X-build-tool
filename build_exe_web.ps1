@@ -36,8 +36,8 @@
 
 .EXAMPLE
   pwsh -File .\build_exe_web.ps1
-  pwsh -File .\build_exe_web.ps1 --version 1.0.0
-  pwsh -File .\build_exe_web.ps1 --ui-dir webui --backend web_main.py --product X-build-tool --version 1.0.0
+  pwsh -File .\build_exe_web.ps1 --version 1.0.1
+  pwsh -File .\build_exe_web.ps1 --ui-dir webui --backend web_main.py --product X-build-tool --version 1.0.1
   pwsh -File .\build_exe_web.ps1 -SkipVerify
 #>
 param(
@@ -182,7 +182,9 @@ if (-not (Test-Path -LiteralPath $backendPath -PathType Leaf)) {
 $productsJson = Join-Path $PSScriptRoot 'products.json'
 $readmeFile = Join-Path $PSScriptRoot 'README.md'
 $lockFile = Join-Path $PSScriptRoot 'tools\setup\toolchain.lock.json'
-foreach ($required in @($productsJson, $readmeFile, $lockFile)) {
+# 品牌图标（由 tools/make_icon.py 生成）：同时用于 favicon、exe 图标与安装包图标
+$iconFile = Join-Path $PSScriptRoot 'webui\assets\app-icon.ico'
+foreach ($required in @($productsJson, $readmeFile, $lockFile, $iconFile)) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
         throw "打包缺少必需文件：$required"
     }
@@ -242,6 +244,8 @@ $toolsData = "$(Join-Path $PSScriptRoot 'tools\setup');tools\setup"
 $pyArgs = @(
     '--noconfirm', '--clean', '--onefile', '--windowed',
     '--name', $ctx.Product,
+    # exe 图标（文件资源管理器/任务栏/快捷方式）；未传 --icon 时 PyInstaller 会用默认图标
+    '--icon', $iconFile,
     '--distpath', $stage,
     '--workpath', $work,
     '--specpath', $spec,
@@ -330,7 +334,7 @@ $setupBase = (Get-UiArtifactName -Product $ctx.Product -Version $ctx.Version -Os
 $setupPath = Join-Path $relabel ($setupBase + '.exe')
 & $iscc "/DProductName=$($ctx.Product)" "/DMyAppVersion=$($ctx.Version)" "/DVersionQuad=$versionQuad" `
     "/DSourceDir=$appStage" "/DOutputDir=$relabel" "/DOutputBaseFilename=$setupBase" `
-    "/DChineseIsl=$chineseIsl" $issPath
+    "/DChineseIsl=$chineseIsl" "/DIconFile=$iconFile" $issPath
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup 编译安装包失败' }
 if (-not (Test-Path -LiteralPath $setupPath -PathType Leaf)) {
     throw "未生成安装包：$setupPath"
@@ -343,6 +347,24 @@ $releaseRoot = Join-Path $PSScriptRoot 'release'
 $releaseDirName = Get-UiReleaseDirName -Product $ctx.Product -Version $ctx.Version -Os $ctx.Os -Arch $ctx.Arch
 $releaseDir = Join-Path $releaseRoot $releaseDirName
 $archiveRoot = Join-Path $releaseRoot 'archive'
+
+# 预检：release 目录里的 exe 正在运行时文件被占用，先归档后删除会中途失败留下半成品；
+# 因此在动手前统一检查所有可执行路径落在 release 目录下的进程，提示先关闭再重新打包。
+$releasePrefix = [System.IO.Path]::GetFullPath($releaseDir).TrimEnd('\') + '\'
+$running = @()
+try {
+    $running = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+        $_.ExecutablePath -and
+        $_.ExecutablePath.StartsWith($releasePrefix, [System.StringComparison]::OrdinalIgnoreCase)
+    })
+} catch {
+    $running = @()
+}
+if ($running.Count -gt 0) {
+    $pids = ($running | Select-Object -ExpandProperty ProcessId) -join ', '
+    throw "release 中的程序正在运行（PID: $pids），请先关闭后再重新打包：$releaseDir"
+}
+
 $hadPrevious = $false
 if (Test-Path -LiteralPath $releaseDir -PathType Container) {
     Write-Host "  发现同版本发布目录，先归档再重建：$releaseDir"

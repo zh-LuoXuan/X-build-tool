@@ -9,6 +9,7 @@
 ;                                 同卷 Move 到 release/ 后仍保留 Medium 标签，避免 Low 标签降权）
 ;   /DOutputBaseFilename=<名称>   输出安装包文件名（不含 .exe）
 ;   /DChineseIsl=<路径>           简体中文语言文件（随仓库 tools/installer/ 一起维护，离线可用）
+;   /DIconFile=<路径>             安装包/卸载项图标（webui/assets/app-icon.ico，由 tools/make_icon.py 生成）
 ;
 ; 设计要点：
 ; - PrivilegesRequired=lowest：按当前用户安装（默认 %LOCALAPPDATA%\Programs\X-build-tool），
@@ -39,6 +40,9 @@
 #ifndef ChineseIsl
   #define ChineseIsl "ChineseSimplified.isl"
 #endif
+#ifndef IconFile
+  #define IconFile "app-icon.ico"
+#endif
 
 [Setup]
 ; 固定 AppId：同一 GUID 保证升级时识别为同一软件（卸载/重新安装会复用同一注册项）。
@@ -66,6 +70,8 @@ CloseApplications=yes
 RestartApplications=no
 UninstallDisplayName={#ProductName}
 UninstallDisplayIcon={app}\{#ProductName}.exe
+; 安装包自身/卸载程序的图标（应用本体与快捷方式图标来自 exe 的 --icon）
+SetupIconFile={#IconFile}
 VersionInfoVersion={#VersionQuad}
 VersionInfoProductVersion={#MyAppVersion}
 VersionInfoTextVersion={#MyAppVersion}

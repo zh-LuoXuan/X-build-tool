@@ -267,6 +267,26 @@ class BootstrapCliTests(WebTestCase):
         fallback = self.new_session(no_open=False, dev=False, smoke=False)
         self.assertEqual(fallback.idle_seconds, 120.0)
 
+    def test_idle_exit_grace_after_sse_disconnect_not_immediate(self) -> None:
+        # 休眠唤醒/网络抖动场景：心跳可能已经过期、SSE 也刚断开；服务应重新等待
+        # 一个完整的 idle_seconds 给页面重连/补心跳，不能刚断开 SSE 就立刻退出服务。
+        session = self.new_session(no_open=False, dev=False, smoke=False,
+                                   idle_seconds=0.6)
+        handle = self.start_server(session, sse_heartbeat=0.05)
+        stream = handle.open_sse()
+        try:
+            self.assertTrue(wait_until(
+                lambda: session.bus.subscriber_count == 1, timeout=2.0))
+            handle.post("/api/heartbeat", {})
+            time.sleep(0.7)  # 心跳已超过 idle_seconds，但 SSE 仍在，不退出
+            self.assertFalse(session.closing)
+        finally:
+            stream.close()
+        time.sleep(0.2)  # 断开 SSE 后才过 0.2s（小于 0.6s 宽限），不应立即退出
+        self.assertFalse(session.closing,
+                         "SSE 刚断开时应留出重连宽限，不应立即空闲退出")
+        self.assertTrue(wait_until(lambda: session.closing, timeout=3.0))
+
     def test_shutdown_endpoint_closes_port_saves_state_and_threads(self) -> None:
         session = self.new_session(watch_interval=0.05)
         # watcher 在 start_server 内 session.start() 后启动
