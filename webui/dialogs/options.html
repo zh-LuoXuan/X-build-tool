@@ -1,0 +1,67 @@
+<!-- ==========================================================================
+     模态片段：STM32 选项字节（webui/dialogs/options.html）
+     --------------------------------------------------------------------------
+     - 通过当前探针与 OpenOCD 配置读取、修改目标芯片的选项字节（STM32G0/G4/H7）；
+     - 上半部分按芯片系列渲染常用位域（RDP/BOR/看门狗/复位/启动等），
+       下半部分列出全部选项寄存器并支持直接编辑 32 位原始 hex；
+     - 写入前由 views/options.js 二次确认；后端再复核当前值与 RDP 风险并自动备份；
+     - HTML 片段（不含 <script>）；文案来自 labels，表格列来自 ui.config.json。
+     ========================================================================== -->
+
+<dialog class="ui-dialog ui-dialog--wide" id="ui-dlg-options" data-ui="common.dialog" aria-labelledby="ui-dlg-options-title">
+  <form method="dialog" class="ui-dialog__form">
+    <header class="ui-dialog__header">
+      <h2 class="ui-dialog__title" id="ui-dlg-options-title" data-i18n="option.title">STM32 选项字节</h2>
+      <button type="button" class="ui-btn ui-btn--icon ui-btn--ghost" id="ui-options-close-x" data-action="app.dialog.close" data-dialog="ui-dlg-options" data-i18n-aria-label="common.dialog.close" aria-label="关闭">×</button>
+    </header>
+    <div class="ui-dialog__body">
+      <div class="dialog-form-stack" id="ui-options-stack">
+        <p class="panel__hint" data-i18n="option.hint">通过当前探针和 OpenOCD 配置读取 / 修改目标芯片选项字节。</p>
+        <div class="option-toolbar" id="ui-options-toolbar">
+          <span class="ui-muted" id="ui-options-context"></span>
+          <span class="ui-muted" id="ui-options-family"></span>
+          <span class="ui-spacer"></span>
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-options-read" data-action="options.read" data-i18n="option.read">读取当前值</button>
+          <button type="button" class="ui-btn ui-btn--sm" id="ui-options-reset" data-action="options.reset" data-i18n="option.reset">恢复读取值</button>
+        </div>
+        <p class="panel__hint" id="ui-options-status" role="status"></p>
+        <div class="notice notice--warn" data-i18n="option.warning">注意：选项字节写入有风险。RDP / WRP / PCROP / SECURITY 可能导致芯片被读保护、全片擦除或调试口不可用；RDP Level 2 永久不可恢复。</div>
+        <section class="panel" id="ui-options-fields-panel">
+          <header class="panel__header">
+            <h3 class="panel__title" data-i18n="option.fields.title">常用选项</h3>
+          </header>
+          <div class="option-fields" id="ui-options-fields"></div>
+          <p class="panel__hint" id="ui-options-fields-empty" data-i18n="option.emptyFields" hidden>该芯片没有可编辑的常用选项字段，可在下方直接编辑原始寄存器。</p>
+        </section>
+        <section class="panel" id="ui-options-registers-panel">
+          <header class="panel__header">
+            <h3 class="panel__title" data-i18n="option.registers.title">全部选项寄存器</h3>
+          </header>
+          <div class="ui-table-wrap dialog-table-wrap" data-ui="common.table">
+            <table class="ui-table" id="ui-options-registers-table" data-list="option_registers">
+              <thead>
+                <tr>
+                  <th data-column="register" scope="col"><span data-i18n="table.option_registers.register">寄存器</span></th>
+                  <th data-column="offset" scope="col"><span data-i18n="table.option_registers.offset">偏移（读/写）</span></th>
+                  <th data-column="current" scope="col"><span data-i18n="table.option_registers.current">当前值</span></th>
+                  <th data-column="target" scope="col"><span data-i18n="table.option_registers.target">新值（hex）</span></th>
+                  <th data-column="note" scope="col"><span data-i18n="table.option_registers.note">说明</span></th>
+                </tr>
+              </thead>
+              <tbody id="ui-options-registers-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+    <footer class="ui-dialog__footer">
+      <label class="ui-check option-apply" for="ui-options-apply" title="STM32G0/G4 使用 option_load；STM32H7 写入后执行 reset run。取消勾选则需手动断电/复位后生效。" data-i18n-title="option.applyHint">
+        <input class="ui-checkbox" id="ui-options-apply" type="checkbox" checked>
+        <span data-i18n="option.apply">写入后立即加载并复位</span>
+      </label>
+      <span class="ui-spacer"></span>
+      <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" id="ui-options-write" data-action="options.write" data-i18n="option.write">写入选项字节…</button>
+      <button type="button" class="ui-btn ui-btn--sm" id="ui-options-close" data-action="app.dialog.close" data-dialog="ui-dlg-options" data-i18n="option.close">关闭</button>
+    </footer>
+  </form>
+</dialog>

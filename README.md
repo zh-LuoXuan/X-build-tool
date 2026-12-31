@@ -90,13 +90,13 @@ pwsh -File .\build_exe_web.ps1
 ```powershell
 # 默认产品名 X-build-tool，版本读取 buildgui/__init__.py 的 __version__，输出到 release/X-build-tool-<版本>-win-x64/
 pwsh -File .\build_exe_web.ps1
-# 指定版本（例如 1.0.1）
-pwsh -File .\build_exe_web.ps1 --version 1.0.1
+# 指定版本（例如 1.1.0）
+pwsh -File .\build_exe_web.ps1 --version 1.1.0
 # 只打包不做最后的安装/解压自检
 pwsh -File .\build_exe_web.ps1 -SkipVerify
 ```
 
-- `release/<product>-<version>-win-x64/<product>-<version>-win-x64.exe`：单文件免安装可执行程序（当前默认 `X-build-tool-1.0.1-win-x64.exe`）；与同目录的 `products.json` 一起直接运行即可，无需安装。发布目录也会附带 `products.json` 与 `README.md`。
+- `release/<product>-<version>-win-x64/<product>-<version>-win-x64.exe`：单文件免安装可执行程序（当前默认 `X-build-tool-1.1.0-win-x64.exe`）；与同目录的 `products.json` 一起直接运行即可，无需安装。发布目录也会附带 `products.json` 与 `README.md`。
 - `release/<product>-<version>-win-x64/<product>-<version>-win-x64-Setup.exe`：Inno Setup 安装包（默认 product 为 `X-build-tool`）。按当前用户安装到 `%LOCALAPPDATA%\Programs\X-build-tool`（不弹 UAC；默认不装到 Program Files，因为工具运行时要写 exe 同级的 `.gui-state.json` 和 `tools/setup`），创建开始菜单/桌面快捷方式与卸载项；覆盖安装保留已有 `products.json`。
 - `release/<product>-<version>-win-x64/<product>-<version>-win-x64.zip`：免安装软件包。解压后运行 `X-build-tool\X-build-tool.exe`，`products.json` 与 exe 同级；`webui/` 与 `tools/setup/toolchain.lock.json` 已内嵌进单文件 exe。
 - 发布目录同时生成 `release-notes.md`、`SHA256SUMS`、`manifest.json`；同版本重打会先把旧目录归档到 `release/archive/` 再做回退检查。首次打包时如果机器上没有 Inno Setup，脚本会自动下载官方 6.7.3 并按当前用户装到 `%LOCALAPPDATA%\botyard-build-tools\innosetup-6.7.3`（也可用 `BOTYARD_INNO_ISCC` 指向已有的 `ISCC.exe`）。
@@ -113,10 +113,10 @@ pwsh -File .\build_exe_web.ps1 -SkipVerify
 | 烧录 | 只烧现有 ELF（不编译） | 选中的 |
 | 调试 | 确保 `.vscode/launch.json` 里有当前目标的配置，然后**打开 VS Code**；按 F5 进源码调试 | 选中的 |
 | 编译+烧录 | 编译后烧 | 选中的 |
-| 编译+烧录+调试 | 编译 → 烧录 → 打开 VS Code（同「调试」） | 强制 `-debug` 档 |
 | 清理 | 删掉该 preset 的构建目录 | — |
 | 停止 / 取消 | 中断正在跑的编译 / 烧录（按进程树杀） | — |
 | 测试连接 | `openocd -c "init; shutdown"`，2 秒判断探针在不在 | — |
+| 选项字节… | 读取 / 修改目标芯片的 STM32 选项字节（RDP/BOR/看门狗/复位/启动/写保护等） | 见「STM32 选项字节」 |
 
 「调试」不在 GUI 里开 GDB 控制台了——没有源码窗口的单步没意义。GUI 写一条 `[Botyard] <变体> — 烧写并调试` 的 cortex-debug 配置（指向当前 ELF 和 OpenOCD cfg，不挂 `preLaunchTask`），然后用 `code` 打开产品目录；调试由 VS Code 的 cortex-debug 负责（源码、断点、寄存器、调用栈都有）。
 
@@ -148,6 +148,16 @@ pwsh -File .\build_exe_web.ps1 -SkipVerify
 
 「合并并烧录」用构建页当前的探针参数把合并文件写到 `0x08000000`，然后 `dump_image` 读回、逐字节比对；不一致会报首个地址并可重试。烧前全片擦除沿用构建页的勾选。
 
+### STM32 选项字节（读取 / 修改）
+
+构建页「探针 / 目标」面板标题栏右侧的「选项字节…」打开对话框，用当前探针 / OpenOCD 配置读取并修改目标芯片的选项字节（支持 STM32G0 / G4 / H7，按当前「目标」配置里的 `target/stm32g0x.cfg` / `stm32g4x.cfg` / `stm32h7x.cfg` 自动识别；不走 `target` 里的其它系列会提示暂不支持）。
+
+- **读取**：点「读取当前值」后，工具在一次 OpenOCD 会话里读取该系列的选项寄存器并用 `option_read` 显示当前原始 32 位值（兼容 OpenOCD 带 `Option Register: <地址> = 值` 前缀与 xPack 0.12.0-7 仅打印裸 `0x...` 两种输出格式）；同时解析 `device idcode`、RDP、`flash size` 与 `flash mode` 显示在系列信息里。上方「常用选项」把 `FLASH_OPTR`（G0/G4）或 `FLASH_OPTSR` / `FLASH_OPTSR2`（H7）解码成 RDP、BOR、看门狗、复位行为、BOOT、安全位等字段，下方「全部选项寄存器」列出 WRP / PCROP / SEC / PRAR / SCAR / WPSN / BOOT 等寄存器，可直接改原始 hex；G4 单 Bank 型号（如 G431）自动隐藏不存在的 Bank2 寄存器。
+- **写入**：修改字段或原始值后点「写入选项字节…」。前端先弹出确认框（列出每个变化的寄存器旧值→新值）；后端会重新读取一次当前值，若与读取时不一致会拒绝（`option_changed`）并让你重读，防止目标被换过或状态漂移。写入前把当前全部寄存器原样备份到 `%LOCALAPPDATA%\botyard-build-gui\backups\option-bytes\<产品>-<preset>-<时间>.json`，备份失败则中止写入。
+- **生效方式**：勾选「写入后立即加载并复位」（默认）时，G0/G4 执行 OpenOCD `option_load`（触发 OBL_LAUNCH / 选项重载复位），H7 执行 `reset run`；部分读保护变更需要断电再上电（POR）才完全生效。取消勾选则只写不加载，需手动复位/断电。写入成功后自动重新读取并显示回读值。
+- **安全限制**：RDP Level 2（0xCC）不可逆，界面和后端都要求额外确认（`confirm_level2`）；从 RDP Level 1 降到 Level 0 会触发全片擦除，要求 `confirm_erase`；目标已在 RDP Level 2 时直接拒绝写入。写操作复用前台 `busy` 锁，编译/烧录等任务运行时返回 409。写只按字段定义的 `write_mask` 掩码，保留保留位和只读位（如 H7 的 `OPT_BUSY` / `OPTCHANGEERR`）。
+- **DAPLink / HID**：OpenOCD 生成的 CMSIS-DAP 配置与 `daq-palm` 工程自带配置都会加 `cmsis-dap backend hid`，避免 Windows 下 CMSIS-DAPv2 USB bulk 接口打不开或连接 DP 失败。
+
 ## 产物管理（bin / hex）
 
 ![产物管理窗口](docs/ui-artifacts.png)
@@ -162,7 +172,7 @@ pwsh -File .\build_exe_web.ps1 -SkipVerify
 
 ### 快捷键
 
-构建页右侧「配置快捷键」（「调试：交给 VS Code」提示下方）打开设置窗口，可给「仅配置 / 编译 / 烧录 / 调试 / 编译+烧录 / 编译+烧录+调试 / 测试连接 / 停止 / 取消」分别绑定按键。
+构建页右侧「配置快捷键」（「调试：交给 VS Code」提示下方）打开设置窗口，可给「仅配置 / 编译 / 烧录 / 调试 / 编译+烧录 / 编译+烧录+调试 / 测试连接 / 停止 / 取消」分别绑定按键（「编译+烧录+调试」按钮已从布局移除，仍可通过快捷键触发）。
 
 - 只接受 F1–F12，或带 Ctrl/Alt 的组合键（避免打字误触）；F2/F3 与编辑器常用 Ctrl 键（S/C/X/V/F/A/Z/Y）保留；
 - 保存在 `.gui-state.json`，冲突时询问是否改给当前动作；可单项清除或全部清除；

@@ -130,12 +130,22 @@
         { "key": "set", "labelKey": "table.shortcuts_actions.set", "width": 90, "sortable": false },
         { "key": "clear", "labelKey": "table.shortcuts_actions.clear", "width": 90, "sortable": false }
       ]
+    },
+    "option_registers": {
+      "labelKey": "option.registers.title",
+      "columns": [
+        { "key": "register", "labelKey": "table.option_registers.register", "width": 150, "sortable": false },
+        { "key": "offset", "labelKey": "table.option_registers.offset", "width": 110, "sortable": false },
+        { "key": "current", "labelKey": "table.option_registers.current", "width": 110, "sortable": false },
+        { "key": "target", "labelKey": "table.option_registers.target", "width": 130, "sortable": false },
+        { "key": "note", "labelKey": "table.option_registers.note", "width": 260, "sortable": false }
+      ]
     }
   },
   "shortcuts": {},
 
   "updates": {
-    "currentVersion": "1.0.1",
+    "currentVersion": "1.1.0",
     "channel": "stable",
     "checkOnStart": true,
     "source": {
@@ -145,17 +155,25 @@
       "note": "无真实远程更新源时：preview 由 mock.js 场景驱动（默认有新版本 / 空数据已是最新 / 错误场景检查失败）；正式模式在本配置读取版本与日志，manifestUrl 非空时（仅 http/https）会尝试 GET 该 JSON 清单并在失败时优雅降级为检查失败态；后续接入真实升级服务可在后端实现 /api/update/check|apply 并在 api.js 注册动作，再替换 views/about.js 的 resolveCheck()/updateNow()。"
     },
     "latest": {
-      "version": "1.0.1",
-      "releasedAt": "2026-12-30",
+      "version": "1.1.0",
+      "releasedAt": "2026-12-31",
       "notes": [
-        "about.changelog.1_0_1.1",
-        "about.changelog.1_0_1.2",
-        "about.changelog.1_0_1.3",
-        "about.changelog.1_0_1.4"
+        "about.changelog.1_1_0.1",
+        "about.changelog.1_1_0.2",
+        "about.changelog.1_1_0.3"
       ],
       "downloadUrl": ""
     },
     "changelog": [
+      {
+        "version": "1.1.0",
+        "date": "2026-12-31",
+        "items": [
+          "about.changelog.1_1_0.1",
+          "about.changelog.1_1_0.2",
+          "about.changelog.1_1_0.3"
+        ]
+      },
       {
         "version": "1.0.1",
         "date": "2026-12-30",

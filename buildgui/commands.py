@@ -33,10 +33,15 @@ def build_argv(cmake: Path, preset: str) -> list[str]:
 # ---------------------------------------------------------------- openocd
 
 def openocd_cfg_text(debug: DebugConfig) -> str:
-    return (f"source [find {debug.interface}]\n"
-            f"transport select {debug.transport}\n"
-            f"adapter speed {debug.speed_khz}\n"
-            f"source [find {debug.target}]\n")
+    lines = [f"source [find {debug.interface}]"]
+    # DAPLink 的 CMSIS-DAPv2 USB bulk 接口在 Windows 上无法稳定打开（cannot read IDR /
+    # CMD_INFO failed），工程自带 cfg 与生成的临时 cfg 都统一改用 HID 后端。
+    if "cmsis-dap" in str(debug.interface).lower():
+        lines.append("cmsis-dap backend hid")
+    lines.append(f"transport select {debug.transport}")
+    lines.append(f"adapter speed {debug.speed_khz}")
+    lines.append(f"source [find {debug.target}]")
+    return "\n".join(lines) + "\n"
 
 
 def ensure_openocd_cfg(debug: DebugConfig, cache_dir: Path, stem: str) -> tuple[Path, bool]:

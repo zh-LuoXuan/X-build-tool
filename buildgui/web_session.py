@@ -27,14 +27,14 @@ from collections import deque
 from pathlib import Path
 
 from . import (artifacts, cmake_cache, cmake_config, cmake_file, commands,
-               controller, firmware_packet, gitops, merge, model, ops, runner,
-               skills_sync, state, toolchain, toolchain_install, vscode_gen,
-               vscode_settings, vscode_workspace)
+               controller, firmware_packet, gitops, merge, model, ops,
+               option_bytes, runner, skills_sync, state, toolchain,
+               toolchain_install, vscode_gen, vscode_settings, vscode_workspace)
 from .controller import WebError
 from .env_probe import frozen, integrity_level, integrity_name
 
-# Web 服务版本随发布版本同步（V1.0.1）；/api/bootstrap 的 ui.version 形如 web-1.0.1
-WEB_VERSION = "web-1.0.1"
+# Web 服务版本随发布版本同步（V1.1.0）；/api/bootstrap 的 ui.version 形如 web-1.1.0
+WEB_VERSION = "web-1.1.0"
 # POST /api/jobs 只接受这 8 种 kind（冻结决定 #1：merge_flash 不在这里，
 # cmake_cache_apply 只由 /api/cmake/cache/apply 内部创建）。
 JOB_KINDS = ("configure", "compile", "clean", "flash", "debug",
@@ -1420,6 +1420,338 @@ class WebSession:
         else:
             emit("探针没有连上：检查 USB 线、驱动和接口选择", "err")
         return rc
+
+    # ------------------------------------------------------------ 选项字节
+
+    def _option_target(self, data: dict):
+        """按当前选择或请求里的 product/preset 定位目标；复用 job 的定位规则。"""
+        product_id = data.get("product")
+        preset = data.get("preset")
+        if product_id is not None and not isinstance(product_id, str):
+            raise WebError(400, "invalid_field", "product 必须是字符串",
+                           {"field": "product"})
+        if preset is not None and not isinstance(preset, str):
+            raise WebError(400, "invalid_field", "preset 必须是字符串",
+                           {"field": "preset"})
+        if product_id:
+            product = next((item for item in self.products if item.id == product_id), None)
+            if product is None:
+                raise WebError(404, "product_not_found", f"产品 {product_id!r} 不存在",
+                               {"field": "product"})
+        else:
+            product = self._state_product()
+            if product is None:
+                raise WebError(409, "no_target",
+                               "还没有选目标：先在左边选工程，再在中间选构建目标。")
+        if preset is not None:
+            entry = product.entry(preset)
+            if entry is None:
+                raise WebError(404, "entry_not_found",
+                               f"产品 {product.id} 没有 preset {preset!r}",
+                               {"field": "preset"})
+        else:
+            wanted = (self.state.get("entries") or {}).get(product.id)
+            entry = product.entry(wanted) if wanted else None
+            if entry is None and product.entries:
+                entry = product.entries[0]
+            if entry is None:
+                raise WebError(409, "no_target",
+                               "还没有选目标：先在左边选工程，再在中间选构建目标。")
+        return product, entry
+
+    def _option_debug(self, product, entry) -> model.DebugConfig:
+        """取当前探针配置（.gui-state 覆盖后的值），cfg_path 仍用产品自带配置。"""
+        base = product.debug_for(entry)
+        values = controller.selection_debug(product, entry, self.state)
+        return model.DebugConfig(
+            interface=values.get("interface") or base.interface,
+            transport=values.get("transport") or base.transport,
+            target=values.get("target") or base.target,
+            speed_khz=int(values.get("speed_khz") or base.speed_khz),
+            cfg_path=base.cfg_path,
+            note=base.note,
+        )
+
+    def _option_toolchain(self, product):
+        try:
+            tc = self._get_toolchain(Path(product.root))
+        except (OSError, ValueError) as error:
+            raise WebError(409, "toolchain_missing",
+                           f"工具链解析失败：{error}", {"tool": "openocd"}) from None
+        if not getattr(tc.openocd, "ok", False):
+            raise WebError(409, "toolchain_missing",
+                           "OpenOCD 未安装或版本不符：请先在「环境」页安装/修复工具链",
+                           {"tool": "openocd"})
+        return tc
+
+    @staticmethod
+    def _option_family(product, entry, debug):
+        family = option_bytes.family_for_target(debug.target)
+        if family is None:
+            raise WebError(
+                400, "unsupported_target",
+                f"暂不支持该芯片系列的选项字节：{debug.target}（仅支持 STM32G0/G4/H7）",
+                {"target": debug.target})
+        return family
+
+    def _option_prepare(self, data: dict):
+        """解析目标/工具链/OpenOCD 配置；不占用 busy，不触碰硬件。"""
+        product, entry = self._option_target(data)
+        debug = self._option_debug(product, entry)
+        family = self._option_family(product, entry, debug)
+        tc = self._option_toolchain(product)
+        cfg, generated = commands.ensure_openocd_cfg(
+            debug, self.cache_dir(), f"{product.id}-{entry.preset}")
+        return product, entry, debug, family, tc, cfg, generated
+
+    def _option_run(self, tc, product, argv: list[str]) -> tuple[int, str]:
+        """执行一次 OpenOCD 命令并把输出既写日志又返回给解析器。"""
+        lines: list[str] = []
+        self.emit_log(commands.display(argv), "cmd")
+
+        def on_line(line: str) -> None:
+            lines.append(line)
+            self.emit_log(line, "out")
+
+        rc = self.runner.run_blocking(argv, product.root, tc.env(), on_line)
+        self.emit_log(f"[返回码 {rc}]", "ok" if rc == 0 else "err")
+        return rc, "\n".join(lines)
+
+    @staticmethod
+    def _option_acquire(session) -> bool:
+        """占用前台 busy 锁（与编译/烧录互斥）；返回本次是否成功占用。"""
+        with session._guard:
+            if session.closing:
+                raise WebError(503, "shutting_down", "服务正在退出")
+            if session.busy:
+                raise WebError(409, "busy", "当前还有操作在跑。")
+            session.busy = True
+            session.current_job = None
+        return True
+
+    def _option_release(self) -> None:
+        with self._guard:
+            self.busy = False
+            self.current_job = None
+
+    def _option_read_locked(self, product, entry, family, tc, cfg) -> dict:
+        """已在 busy 锁内：执行读取并解析；失败抛 WebError(502)。"""
+        argv = option_bytes.read_argv(str(tc.openocd.path), str(cfg), family)
+        rc, output = self._option_run(tc, product, argv)
+        if rc != 0:
+            hint = option_bytes.error_hint(output)
+            message = f"选项字节读取失败（OpenOCD 返回码 {rc}）"
+            if hint:
+                message += f"：{hint}"
+            raise WebError(502, "option_read_failed", message,
+                           {"rc": rc, "output": output[-3000:]})
+        try:
+            values = option_bytes.parse_read_output(output, family)
+        except ValueError as error:
+            raise WebError(502, "option_read_failed", f"选项字节读取结果解析失败：{error}",
+                           {"output": output[-3000:]}) from None
+        device = option_bytes.parse_device_info(output)
+        return {
+            "ok": True,
+            "product": product.id,
+            "preset": entry.preset,
+            "family": family["key"],
+            "family_label": family["label"],
+            "target": self._option_debug(product, entry).target,
+            "device": device,
+            "registers": option_bytes.decode_registers(family, values, device),
+            "read_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "timestamp": time.time(),
+        }
+
+    def option_read(self, query: dict | None = None) -> dict:
+        query = query or {}
+        product, entry, _debug, family, tc, cfg, generated = self._option_prepare(query)
+        acquired = False
+        try:
+            acquired = self._option_acquire(self)
+            self.emit_log(
+                f"===== 读取选项字节 · {product.display_name} / {entry.preset} =====",
+                "cmd")
+            self.emit_log(
+                f"OpenOCD 配置 {cfg}{'（临时生成）' if generated else '（工程自带）'}",
+                "info")
+            result = self._option_read_locked(product, entry, family, tc, cfg)
+            self.emit_log(
+                f"已读取 {len(result['registers'])} 个选项寄存器"
+                f"（{family['label']}）", "ok")
+            return result
+        finally:
+            if acquired:
+                self._option_release()
+
+    def _option_backup(self, product, entry, family, debug, current: dict[str, int],
+                       changes: dict[str, int], apply: bool) -> Path:
+        """写入前把当前值落盘备份；备份失败则中止写入，避免无法回退。"""
+        folder = self.cache_dir() / "backups" / "option-bytes"
+        folder.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        safe_product = re.sub(r"[^\w.-]+", "_", product.id) or "product"
+        safe_preset = re.sub(r"[^\w.-]+", "_", entry.preset) or "preset"
+        path = folder / f"{safe_product}-{safe_preset}-{stamp}.json"
+        counter = 1
+        while path.exists():
+            path = folder / f"{safe_product}-{safe_preset}-{stamp}-{counter}.json"
+            counter += 1
+        backup = {
+            "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "product": product.id,
+            "preset": entry.preset,
+            "family": family["key"],
+            "target": debug.target,
+            "apply": bool(apply),
+            "registers": {key: int(value) & 0xFFFFFFFF for key, value in current.items()},
+            "changes": {key: int(value) & 0xFFFFFFFF for key, value in changes.items()},
+            "note": "写入前自动备份；数值为选项字节寄存器原始 32 位值",
+        }
+        try:
+            path.write_text(json.dumps(backup, ensure_ascii=False, indent=2) + "\n",
+                            encoding="utf-8")
+        except OSError as error:
+            raise WebError(500, "backup_failed",
+                           f"写入前备份当前选项字节失败，已中止写入：{error}",
+                           {"path": str(path)}) from None
+        return path
+
+    def option_write(self, payload: dict) -> dict:
+        if not isinstance(payload, dict):
+            raise WebError(400, "invalid_json", "请求体必须是 JSON 对象")
+        if payload.get("confirm") is not True:
+            raise WebError(409, "confirm_required",
+                           "修改选项字节有风险，请确认后再写入", {"field": "confirm"})
+        raw_registers = payload.get("registers")
+        if not isinstance(raw_registers, dict) or not raw_registers:
+            raise WebError(409, "nothing_to_change", "没有要修改的选项字节",
+                           {"field": "registers"})
+        raw_expected = payload.get("expected")
+        if not isinstance(raw_expected, dict):
+            raise WebError(400, "invalid_field",
+                           "expected 必须是读取时得到的选项寄存器对象",
+                           {"field": "expected"})
+        apply = payload.get("apply", True)
+        if not isinstance(apply, bool):
+            raise WebError(400, "invalid_field", "apply 必须是布尔值", {"field": "apply"})
+        product, entry, debug, family, tc, cfg, generated = self._option_prepare(payload)
+        # 先校验寄存器名和取值范围，避免占用 busy 后才发现参数错误。
+        requested: dict[str, int] = {}
+        for key, value in raw_registers.items():
+            if not isinstance(key, str) or option_bytes.register_by_key(family, key) is None:
+                raise WebError(400, "invalid_field", f"未知的选项寄存器：{key}",
+                               {"field": "registers"})
+            if isinstance(value, bool) or not isinstance(value, int) \
+                    or value < 0 or value > 0xFFFFFFFF:
+                raise WebError(400, "invalid_field",
+                               f"{key} 必须是 0..0xFFFFFFFF 的整数",
+                               {"field": f"registers.{key}"})
+            requested[key] = value
+        expected: dict[str, int] = {}
+        for register in family["registers"]:
+            key = register["key"]
+            if key not in raw_expected:
+                raise WebError(400, "invalid_field",
+                               f"expected 缺少寄存器 {key}（请先完整读取一次）",
+                               {"field": "expected"})
+            value = raw_expected[key]
+            if isinstance(value, bool) or not isinstance(value, int) \
+                    or value < 0 or value > 0xFFFFFFFF:
+                raise WebError(400, "invalid_field",
+                               f"expected.{key} 必须是 0..0xFFFFFFFF 的整数",
+                               {"field": f"expected.{key}"})
+            expected[key] = value
+
+        acquired = False
+        try:
+            acquired = self._option_acquire(self)
+            self.emit_log(
+                f"===== 写入选项字节 · {product.display_name} / {entry.preset} =====",
+                "cmd")
+            self.emit_log(
+                f"OpenOCD 配置 {cfg}{'（临时生成）' if generated else '（工程自带）'}",
+                "info")
+            # 写入前重新读取，既用于校验当前值未变化，也用于备份当前值。
+            current_result = self._option_read_locked(product, entry, family, tc, cfg)
+            current = {item["key"]: int(item["value"]) & 0xFFFFFFFF
+                       for item in current_result["registers"]}
+            changed_expected = [
+                key for key in (register["key"] for register in family["registers"])
+                if current.get(key) != expected.get(key)
+            ]
+            if changed_expected:
+                raise WebError(409, "option_changed",
+                               "目标芯片的选项字节已变化，请重新读取后再修改",
+                               {"registers": changed_expected,
+                                "current": current})
+            changes: dict[str, int] = {}
+            effective: dict[str, int] = dict(current)
+            for key, value in requested.items():
+                register = option_bytes.register_by_key(family, key)
+                masked = value & int(register["write_mask"]) & 0xFFFFFFFF
+                if (current[key] & int(register["write_mask"])) != masked:
+                    changes[key] = masked
+                    effective[key] = (current[key] & ~int(register["write_mask"]) & 0xFFFFFFFF) | masked
+            if not changes:
+                raise WebError(409, "nothing_to_change", "没有需要写入的改动",
+                               {"field": "registers"})
+            # RDP 安全复核：Level2 需显式确认；Level1→Level0 会触发全片擦除，需确认；
+            # 处于 Level2 时直接拒绝任何写入。
+            rdp = option_bytes.rdp_field(family)
+            if rdp is not None:
+                rdp_register = next(reg for reg in family["registers"]
+                                    if rdp in reg.get("fields", []))
+                old_rdp = option_bytes.field_value(rdp, current[rdp_register["key"]])
+                new_rdp = option_bytes.field_value(rdp, effective[rdp_register["key"]])
+                if old_rdp == option_bytes.RDP_LEVEL2:
+                    raise WebError(409, "rdp_level2_locked",
+                                   "目标处于 RDP Level 2（0xCC），选项字节不可再修改",
+                                   {"rdp": old_rdp})
+                if new_rdp == option_bytes.RDP_LEVEL2 and payload.get("confirm_level2") is not True:
+                    raise WebError(409, "confirm_level2_required",
+                                   "将 RDP 设为 Level 2 后芯片将永久无法解锁/调试，需明确确认后才能写入",
+                                   {"field": "confirm_level2"})
+                if (old_rdp in option_bytes.RDP_LEVEL1_VALUES
+                        and new_rdp == option_bytes.RDP_LEVEL0
+                        and payload.get("confirm_erase") is not True):
+                    raise WebError(409, "confirm_erase_required",
+                                   "从 RDP Level 1 降到 Level 0 会触发全片擦除，需确认后才能写入",
+                                   {"field": "confirm_erase"})
+            backup_path = self._option_backup(
+                product, entry, family, debug, current, changes, apply)
+            self.emit_log(f"写入前已备份当前选项字节：{backup_path}", "info")
+            argv = option_bytes.write_argv(
+                str(tc.openocd.path), str(cfg), family, changes, apply=apply)
+            rc, output = self._option_run(tc, product, argv)
+            if rc != 0:
+                hint = option_bytes.error_hint(output)
+                message = f"选项字节写入失败（OpenOCD 返回码 {rc}）"
+                if hint:
+                    message += f"：{hint}"
+                raise WebError(502, "option_write_failed", message,
+                               {"rc": rc, "output": output[-3000:],
+                                "backup_path": str(backup_path)})
+            self.emit_log(
+                f"选项字节已写入 {len(changes)} 个寄存器"
+                f"（{family['label']}{'，已加载并复位' if apply else '，未立即加载'}）；"
+                f"备份：{backup_path}", "ok")
+            return {
+                "ok": True,
+                "product": product.id,
+                "preset": entry.preset,
+                "family": family["key"],
+                "family_label": family["label"],
+                "changes": changes,
+                "backup_path": str(backup_path),
+                "applied": bool(apply),
+                "written_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "output": output[-3000:],
+            }
+        finally:
+            if acquired:
+                self._option_release()
 
     def _finish_job(self, job: dict, result: int) -> None:
         job_id = job["job_id"]

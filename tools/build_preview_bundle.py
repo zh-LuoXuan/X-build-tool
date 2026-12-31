@@ -54,6 +54,7 @@ EXPECTED_DIALOGS = (
     "dialogs/products.html",
     "dialogs/artifacts.html",
     "dialogs/merge.html",
+    "dialogs/options.html",
     "dialogs/git-branch.html",
     "dialogs/git-pull.html",
     "dialogs/git-commit.html",

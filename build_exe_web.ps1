@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 <#
 .SYNOPSIS
   打包 X-build-tool（HTML/Web 版）：生成单文件 exe、Windows 安装包与免安装软件包（zip）。
@@ -36,8 +36,8 @@
 
 .EXAMPLE
   pwsh -File .\build_exe_web.ps1
-  pwsh -File .\build_exe_web.ps1 --version 1.0.1
-  pwsh -File .\build_exe_web.ps1 --ui-dir webui --backend web_main.py --product X-build-tool --version 1.0.1
+  pwsh -File .\build_exe_web.ps1 --version 1.1.0
+  pwsh -File .\build_exe_web.ps1 --ui-dir webui --backend web_main.py --product X-build-tool --version 1.1.0
   pwsh -File .\build_exe_web.ps1 -SkipVerify
 #>
 param(

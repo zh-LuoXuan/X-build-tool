@@ -305,6 +305,34 @@
         UI.openDialog('ui-dlg-merge');
       }
     },
+    'build.options.open': function () {
+      if (views().options && views().options.open) {
+        views().options.open();
+      } else {
+        UI.openDialog('ui-dlg-options');
+      }
+    },
+    'options.read': function () {
+      if (views().options && views().options.read) {
+        views().options.read();
+      } else {
+        placeholderToast();
+      }
+    },
+    'options.write': function () {
+      if (views().options && views().options.write) {
+        views().options.write();
+      } else {
+        placeholderToast();
+      }
+    },
+    'options.reset': function () {
+      if (views().options && views().options.resetEdits) {
+        views().options.resetEdits();
+      } else {
+        placeholderToast();
+      }
+    },
     'build.shortcuts.open': function () {
       if (views().shortcuts && views().shortcuts.open) {
         views().shortcuts.open();

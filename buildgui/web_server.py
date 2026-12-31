@@ -8,7 +8,8 @@
 - 静态资源路径穿越/符号链接越界防护 + MIME 白名单 + 无目录列表；
 - POST 仅 application/json、Content-Length 必需、1MB 上限；
 - 所有 JSON ensure_ascii=False；错误统一 {ok:false,error:{code,message,details}} 信封；
-- 2a 与 2b 全部 64 业务端点 + heartbeat 均已注册（未定义路径 404，方法错 405）。
+- 2a 与 2b 原有 64 个业务端点 + heartbeat，以及 STM32 选项字节读取/写入 2 个端点
+  （共 66 个业务端点 + heartbeat，未定义路径 404，方法错 405）。
 """
 from __future__ import annotations
 
@@ -44,7 +45,7 @@ STATIC_MIME = {
     ".txt": "text/plain; charset=utf-8",
 }
 
-# 路由表（契约 §3.14：64 个业务端点 + POST /api/heartbeat 共 65 个）
+# 路由表（契约 §3.14 的 64 个业务端点 + heartbeat；另加 STM32 选项字节 2 个端点）
 API_GET = {
     # 2a
     "/api/bootstrap": "bootstrap",
@@ -65,6 +66,8 @@ API_GET = {
     "/api/git/status": "git_status",
     "/api/git/log": "git_log",
     "/api/git/worktrees": "git_worktrees",
+    # 探针：STM32 选项字节读取
+    "/api/options/read": "option_read",
 }
 API_POST = {
     # 2a
@@ -122,6 +125,8 @@ API_POST = {
     "/api/merge/plan": ("merge_plan", 200),
     "/api/merge/merge": ("merge_merge", 200),
     "/api/merge/flash": ("merge_flash", 202),
+    # 探针：STM32 选项字节写入（同步执行；内部复用前台 busy 锁）
+    "/api/options/write": ("option_write", 200),
 }
 API_SSE_PATH = "/api/events"
 

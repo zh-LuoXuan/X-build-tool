@@ -87,6 +87,10 @@
     'git.worktrees.repair': ['POST', '/api/git/worktrees/repair'],
     'git.worktrees.register': ['POST', '/api/git/worktrees/register'],
 
+    /* STM32 选项字节（探针；读取 GET / 写入 POST） */
+    'options.read': ['GET', '/api/options/read'],
+    'options.write': ['POST', '/api/options/write'],
+
     /* VS Code（2b 前端使用） */
     'vscode.context': ['GET', '/api/vscode/context'],
     'vscode.plan': ['POST', '/api/vscode/plan'],

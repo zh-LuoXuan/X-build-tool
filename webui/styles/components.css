@@ -111,6 +111,36 @@
   flex: 1 1 auto;
 }
 
+/* 探针面板标题栏的「选项字节…」按钮：设计反馈要求再醒目些。
+   在 primary 蓝色基础上加粗、略放大字号与轻投影，不改变按钮高度以免挤压右侧两面板布局。 */
+#ui-build-btn-options {
+  min-width: 96px;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  background: var(--color-option-btn);
+  border-color: var(--color-option-btn);
+  box-shadow: 0 1px 6px var(--color-focus-ring);
+}
+
+#ui-build-btn-options:hover:not(:disabled) {
+  background: var(--color-option-btn-hover);
+  border-color: var(--color-option-btn-hover);
+}
+
+/* 烧录按钮：设计反馈要求用绿色。沿用语义色 --color-ok（浅色/深色主题都适配），
+   hover 用 brightness 压暗，不新增颜色字面量。 */
+.ui-btn--ok {
+  background: var(--color-ok);
+  border-color: var(--color-ok);
+  color: var(--color-accent-text);
+}
+
+.ui-btn--ok:hover:not(:disabled) {
+  background: var(--color-ok);
+  border-color: var(--color-ok);
+  filter: brightness(0.92);
+}
+
 /* 右键菜单骨架（Phase 2a 绑定 contextmenu 显示；hidden 时必须真正隐藏） */
 .context-menu {
   display: flex;
@@ -1015,4 +1045,91 @@ body.is-col-resizing * {
     align-items: flex-start;
     text-align: left;
   }
+}
+
+/* --- 选项字节模态（views/options.js 动态渲染） --- */
+/* vendor 的 dialog.ui-dialog 默认宽 560px（选择器权重高于 .ui-dialog--wide），
+   这里单独放宽选项字节对话框，否则 5 列表格与字段网格会被挤压/裁切。 */
+#ui-dlg-options.ui-dialog {
+  width: min(1080px, calc(100vw - 32px));
+}
+
+.option-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.option-toolbar .ui-spacer {
+  flex: 1 1 auto;
+}
+
+.option-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-2);
+}
+
+.option-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+}
+
+.option-field-group__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.option-field-group__title {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.option-field-group__raw {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+
+.option-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.option-field__label {
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-tight);
+}
+
+.option-field__control,
+.option-field__number {
+  width: 100%;
+}
+
+.option-field__checkbox {
+  align-self: flex-start;
+}
+
+.option-register-raw {
+  width: 112px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  text-align: right;
+}
+
+.option-apply {
+  white-space: nowrap;
 }

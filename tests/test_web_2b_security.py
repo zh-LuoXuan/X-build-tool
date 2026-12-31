@@ -1,7 +1,7 @@
 """Phase 2b 后端测试：端点完整性、鉴权/安全头、请求体限制与路径越界。
 
-核对契约 §3.14 的 65 个端点（业务 64 + heartbeat）全部路由且不再返回 501 占位；
-验证新端点的 token/Host/Origin、POST 限制与越界路径拒绝。
+核对契约 §3.14 的 64 个业务端点 + heartbeat，以及新增的 STM32 选项字节读取/写入
+端点全部路由且不再返回 501 占位；验证新端点的 token/Host/Origin、POST 限制与越界路径拒绝。
 """
 from __future__ import annotations
 
@@ -16,13 +16,14 @@ from web_fixture import WebTestCase, init_git_repo  # noqa: E402
 from buildgui import web_server  # noqa: E402
 
 
-# 契约 §3.14 索引（65 = 64 业务 + POST /api/heartbeat）
+# 契约 §3.14 索引（65 = 64 业务 + POST /api/heartbeat；另加选项字节读写 2 个端点）
 EXPECTED_GET = {
     "/api/bootstrap", "/api/settings", "/api/env", "/api/fs/list",
     "/api/products/discover",
     "/api/vscode/context", "/api/vscode/launch-text",
     "/api/cmake/tree", "/api/cmake/read", "/api/cmake/inject", "/api/cmake/cache",
     "/api/git/branches", "/api/git/status", "/api/git/log", "/api/git/worktrees",
+    "/api/options/read",
 }
 EXPECTED_POST = {
     "/api/selection", "/api/settings", "/api/heartbeat", "/api/shutdown",
@@ -45,6 +46,7 @@ EXPECTED_POST = {
     "/api/cmake/inject/preview", "/api/cmake/inject/generate",
     "/api/cmake/inject/remove", "/api/cmake/cache/apply",
     "/api/merge/plan", "/api/merge/merge", "/api/merge/flash",
+    "/api/options/write",
 }
 EXPECTED_2B_GET = {
     "/api/vscode/context", "/api/vscode/launch-text",
@@ -60,12 +62,12 @@ EXPECTED_2B_POST = {
 
 class Phase2bSecurityTests(WebTestCase):
     def test_contract_endpoint_table_and_no_placeholders(self):
-        # 路由表精确覆盖契约 §3.14（64 业务 + heartbeat = 65；SSE 为 GET 额外 1 条，
-        # 故 API_GET + API_POST + SSE = 65）。
+        # 路由表精确覆盖契约 §3.14（64 业务 + heartbeat = 65）加选项字节 2 个端点；
+        # SSE 为 GET 额外 1 条，故 API_GET + API_POST + SSE = 67。
         self.assertEqual(set(web_server.API_GET), EXPECTED_GET)
         self.assertEqual(set(web_server.API_POST), EXPECTED_POST)
         self.assertEqual(web_server.API_SSE_PATH, "/api/events")
-        self.assertEqual(len(web_server.API_GET) + len(web_server.API_POST) + 1, 65)
+        self.assertEqual(len(web_server.API_GET) + len(web_server.API_POST) + 1, 67)
         self.assertFalse(hasattr(web_server, "PHASE_2B_METHODS"))
         self.assertEqual(set(web_server.API_GET) & EXPECTED_2B_GET, EXPECTED_2B_GET)
         for path in EXPECTED_2B_POST:

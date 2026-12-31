@@ -23,6 +23,10 @@
   --color-hover: #dfe8ff;
   --color-tab: #e3e8f1;
 
+  /* 选项字节按钮专用：比主强调色浅一档的蓝色 */
+  --color-option-btn: #3b82f6;
+  --color-option-btn-hover: #2563eb;
+
   /* --- 日志面板配色（对齐旧版日志 tag：err/warn/ok/cmd/info/out） --- */
   --color-log-bg: #111111;
   --color-log-text: #dddddd;
@@ -37,6 +41,12 @@
   /* --- 字体栈（只用本机系统字体，不引入网络字体） --- */
   --font-ui: "Microsoft YaHei UI", "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
   --font-mono: Consolas, "Cascadia Mono", "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+}
+
+/* 深色主题下选项字节按钮用浅蓝底 + 深色字（--color-accent-text 深色主题为深色） */
+[data-theme="dark"] {
+  --color-option-btn: #93c5fd;
+  --color-option-btn-hover: #60a5fa;
 }
 
 /* build-gui 额外补充的语义变量（沿用基础 token，不新增颜色字面量） */

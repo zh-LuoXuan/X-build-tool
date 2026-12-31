@@ -60,7 +60,7 @@ class StateBootstrapTests(WebTestCase):
         self.assertEqual(data["jobs"], {"busy": False, "current": None})
         self.assertFalse(data["installing"])
         self.assertEqual(data["skills"], {"running": False, "last": ""})
-        self.assertEqual(data["ui"], {"dev": False, "version": "web-1.0.1"})
+        self.assertEqual(data["ui"], {"dev": False, "version": "web-1.1.0"})
         self.assertEqual(data["product_manager"]["records"][0]["id"], "alpha")
         self.assertIsInstance(data["product_manager"]["pending"], list)
 

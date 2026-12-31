@@ -29,6 +29,16 @@ class CommandTests(unittest.TestCase):
         self.assertIn("transport select swd", text)
         self.assertIn("adapter speed 1500", text)
         self.assertIn("source [find target/stm32g4x.cfg]", text)
+        # stlink 配置不应出现 cmsis-dap 专属的 HID 后端设置
+        self.assertNotIn("cmsis-dap backend hid", text)
+
+    def test_cfg_text_cmsis_dap_uses_hid_backend(self) -> None:
+        debug = DebugConfig(interface="interface/cmsis-dap.cfg", transport="swd",
+                            target="target/stm32g4x.cfg", speed_khz=1000)
+        text = commands.openocd_cfg_text(debug)
+        self.assertIn("source [find interface/cmsis-dap.cfg]", text)
+        self.assertIn("cmsis-dap backend hid", text)
+        self.assertIn("adapter speed 1000", text)
 
     def test_ensure_cfg_prefers_product_file(self) -> None:
         temp = tempdirs.temp_dir("cfg")

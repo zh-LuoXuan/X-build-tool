@@ -97,6 +97,9 @@
     <section class="panel" id="ui-build-probe" data-ui="build.panel.probe">
       <header class="panel__header">
         <h2 class="panel__title" data-i18n="build.probe.title">探针 / 目标</h2>
+        <!-- 选项字节属于探针能力：放在「探针 / 目标」面板标题栏右侧，始终可见且不额外挤占表单高度。
+             设计反馈「再醒目些」：改为 primary 强调色 + 加粗/略大字号 + 轻微投影（样式见 components.css）。 -->
+        <button type="button" class="ui-btn ui-btn--sm ui-btn--primary" id="ui-build-btn-options" data-action="build.options.open" data-i18n="build.actions.options">选项字节…</button>
       </header>
       <div class="probe-form">
         <div class="form-row">
@@ -141,29 +144,29 @@
         <h2 class="panel__title" data-i18n="build.actions.title">操作</h2>
       </header>
       <div class="build-actions-grid">
+        <!-- 设计反馈后的顺序（2 列网格）：
+             第 1 行：仅配置 | 测试连接
+             第 2 行：编译 | 烧录（绿色）
+             第 3 行：编译+烧录 | 调试（放在原「编译+烧录+调试」位置）
+             「编译+烧录+调试」按钮按反馈移除（后端 debug_all / 快捷键仍保留兼容） -->
         <button type="button" class="ui-btn" id="ui-build-btn-configure" data-action="build.job.configure" data-i18n="build.actions.configure">仅配置</button>
-        <button type="button" class="ui-btn ui-btn--primary" id="ui-build-btn-compile" data-action="build.job.compile" data-i18n="build.actions.compile">编译</button>
-        <button type="button" class="ui-btn" id="ui-build-btn-flash" data-action="build.job.flash" data-i18n="build.actions.flash">烧录</button>
-        <button type="button" class="ui-btn" id="ui-build-btn-debug" data-action="build.job.debug" data-i18n="build.actions.debug">调试</button>
-        <button type="button" class="ui-btn" id="ui-build-btn-compile-flash" data-action="build.job.compile-flash" data-i18n="build.actions.compile_flash">编译+烧录</button>
-        <button type="button" class="ui-btn" id="ui-build-btn-compile-flash-debug" data-action="build.job.compile-flash-debug" data-i18n="build.actions.compile_flash_debug">编译+烧录+调试</button>
         <button type="button" class="ui-btn" id="ui-build-btn-test" data-action="build.job.test" data-i18n="build.actions.test">测试连接</button>
-        <button type="button" class="ui-btn ui-btn--danger" id="ui-build-btn-stop" data-action="build.job.stop" data-i18n="build.actions.stop">停止 / 取消</button>
+        <button type="button" class="ui-btn ui-btn--primary" id="ui-build-btn-compile" data-action="build.job.compile" data-i18n="build.actions.compile">编译</button>
+        <button type="button" class="ui-btn ui-btn--ok" id="ui-build-btn-flash" data-action="build.job.flash" data-i18n="build.actions.flash">烧录</button>
+        <button type="button" class="ui-btn" id="ui-build-btn-compile-flash" data-action="build.job.compile-flash" data-i18n="build.actions.compile_flash">编译+烧录</button>
+        <button type="button" class="ui-btn" id="ui-build-btn-debug" data-action="build.job.debug" data-i18n="build.actions.debug">调试</button>
       </div>
       <div class="btn-grid">
-        <button type="button" class="ui-btn ui-btn--sm" id="ui-build-btn-clean" data-action="build.job.clean" data-i18n="build.actions.clean">清理构建目录</button>
+        <!-- 设计反馈：合并烧录与清理构建目录调换位置（选项字节已移到探针 / 目标面板） -->
         <button type="button" class="ui-btn ui-btn--sm" id="ui-build-btn-merge" data-action="build.merge.open" data-i18n="build.actions.merge">合并烧录…</button>
+        <button type="button" class="ui-btn ui-btn--sm" id="ui-build-btn-clean" data-action="build.job.clean" data-i18n="build.actions.clean">清理构建目录</button>
       </div>
       <p class="panel__hint" data-i18n="build.actions.debugHint">调试：交给 VS Code（F5 源码调试）</p>
       <button type="button" class="ui-btn ui-btn--sm" id="ui-build-btn-shortcuts" data-action="build.shortcuts.open" data-i18n="build.actions.shortcuts">配置快捷键</button>
-      <!-- [可改] 第 5 批设计反馈修订：关于按钮放在「配置快捷键」正下方，两者同为操作面板
-           （.panel 纵向 flex）的直接子项，默认 align-items: stretch 会拉伸到同一内容宽度，
-           加上同用 ui-btn ui-btn--sm（高 26px）→ 与「配置快捷键」等长等宽、间距 8px；
-           按钮内 data-i18n 放在内层 span 上，避免 applyLabels 用 textContent 覆盖子元素红点。
-           红点由 views/about.js 按检查结果切换 hidden；有新版本时同时给按钮加
-           title/aria-label（含新版本号），红点绝对定位在按钮内右上角（pointer-events:none，
-           整行宽按钮下离居中文字很远，不遮字也不挡点击）。 -->
+      <!-- [可改] 关于按钮保持与「配置快捷键」同宽同高；停止/取消按设计反馈移到底部并
+           与这两个按钮一样拉伸铺满操作面板宽度，配色沿用 danger 不变。 -->
       <button type="button" class="ui-btn ui-btn--sm about-btn" id="ui-build-btn-about" data-action="build.about.open"><span data-i18n="build.actions.about">关于</span><span class="about-dot" id="ui-build-btn-about-dot" data-bind="update.dot" aria-hidden="true" hidden></span></button>
+      <button type="button" class="ui-btn ui-btn--sm ui-btn--danger" id="ui-build-btn-stop" data-action="build.job.stop" data-i18n="build.actions.stop">停止 / 取消</button>
     </section>
   </div>
 </section>
